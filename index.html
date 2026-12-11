@@ -97,6 +97,8 @@ kbd{font:600 12px Barlow;color:#fff;background:#ffffff14;border:1px solid #fffff
 #lf input:focus{outline:3px solid var(--amber);outline-offset:1px}
 #lf .go{margin-top:18px}#lf .note{text-align:center;margin-top:12px}
 .msg{min-height:24px;color:#ff6b6b;font-weight:700;text-align:center;margin-top:8px}
+.msg.ok{color:#7ee0b5}
+.card.gift h2{color:var(--amber);font-size:32px}.card.gift .gbig{color:#fff;font-size:18px;font-weight:600;margin-top:10px}.card.gift .coin{font-size:18px}
 .who{color:#fff;font-weight:600}
 .side select{width:100%;font:600 16px Barlow,sans-serif;padding:10px 12px;min-height:48px;border-radius:10px;border:1px solid #ffffff33;background:#0b1020;color:#fff}
 .hero h2.code{font-size:40px;letter-spacing:.14em;color:var(--amber)}
@@ -192,7 +194,19 @@ const fresh=()=>({coins:0,owned:['hatch'],sel:'hatch',best:0,codes:[],set:{...DE
 const norm=s=>{const o=Object.assign(fresh(),s||{});o.set=Object.assign({...DEF},(s&&s.set)||{});if(!Array.isArray(o.owned))o.owned=['hatch'];if(!Array.isArray(o.codes))o.codes=[];return o};
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let accts=ls.get('hr_accounts')||{},user=null,save=fresh();
-const store=()=>{if(!user)return;accts[user.toLowerCase()].save=save;ls.set('hr_accounts',accts)};
+let sessPin=null,cloud=false,pushT=0;
+// combine this device's save with the online one, so nothing is ever lost: most coins, every car, best score
+function applyGift(isNew){if(save.gift5k)return false;save.coins+=5000;save.gift5k=true;return!isNew}
+function showGift(){ov.hidden=false;ov.className='mid';ov.innerHTML=`<div class="card gift"><h2>Sorry!</h2><p class="gbig">An update reset everyone's progress.</p><p>Here's <span class="coin">5,000</span> coins to make up for it.</p><p>Old records are gone.</p><div class="btns"><button class="go" id="giftok">Thanks!</button></div></div>`;
+  $('giftok').onclick=()=>menu();$('giftok').focus()}
+function mergeSave(a,b){const A=norm(a),B=norm(b),o=norm(Object.assign({},A,b||{}));o.coins=Math.max(A.coins,B.coins);o.best=Math.max(A.best,B.best);
+  o.gift5k=!!(A.gift5k||B.gift5k);o.owned=[...new Set([...A.owned,...B.owned])];o.codes=[...new Set([...(A.codes||[]),...(B.codes||[])])];o.sel=o.owned.includes(B.sel)&&B.coins>=A.coins?B.sel:A.sel;if(!o.owned.includes(o.sel))o.sel='hatch';return o}
+async function rpc(fn,args){const r=await fetch(SB.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(args),keepalive:fn==='hr_save'});
+  if(!r.ok){const e=new Error(String(r.status));e.status=r.status;throw e}return r.json()}
+function pushNow(){clearTimeout(pushT);pushT=0;if(!cloud||!user||!sessPin)return;rpc('hr_save',{p_name:user,p_pin:sessPin,p_save:save}).catch(()=>{})}
+const store=()=>{if(!user)return;const k=user.toLowerCase();if(!accts[k])accts[k]={name:user,pin:'',save};accts[k].save=save;ls.set('hr_accounts',accts);
+  if(cloud&&sessPin){clearTimeout(pushT);pushT=setTimeout(pushNow,1500)}};
+addEventListener('pagehide',()=>{if(pushT)pushNow()});
 async function hashPin(name,pin){const txt='hr|'+name.toLowerCase()+'|'+pin;
   try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
   catch(e){let h=5381;for(const c of txt)h=((h*33)^c.charCodeAt(0))>>>0;return 'f'+h.toString(16)}}
@@ -458,7 +472,7 @@ function menu(){setArea(0,false);mode='menu';ov.hidden=false;clearTraffic();show
    <div class="tabs" role="tablist">${[['play','Play'],['garage','Garage'],['race','Race'],['ranks','Ranks'],['settings','Settings']].map(([k,n])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k||(tab==='mp'&&k==='play')}">${n}</button>`).join('')}</div>
    <div class="pane">${pane}</div></aside>`;
   const side=ov.querySelector('.side'),keep=fn=>()=>{const sc=side.scrollTop;fn();menu();ov.querySelector('.side').scrollTop=sc};
-  $('who').textContent=user;$('out').onclick=()=>{user=null;save=fresh();login('')};
+  $('who').textContent=user;$('out').onclick=()=>{if(pushT)pushNow();user=null;sessPin=null;cloud=false;save=fresh();login('')};
   for(const b of ov.querySelectorAll('[data-t]'))b.onclick=()=>{tab=b.dataset.t;if(tab==='garage')view=save.sel;resetArm=false;menu()};
   if($('play')){$('play').onclick=()=>start(false);$('play').focus()}
   if($('raceback'))$('raceback').onclick=()=>{tab='play';menu()};
@@ -489,17 +503,30 @@ function login(msg){mode='login';ov.hidden=false;clearTraffic();showHud(false);o
    <div class="msg" id="lmsg" role="alert"></div>
    <label for="lu">Username</label><input id="lu" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="off">
    <label for="lp">PIN</label><input id="lp" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="4 to 6 digits">
-   <button type="button" class="go" id="lgo">Play</button><p class="note">Accounts are saved in this browser on this device.</p></div>`;
-  const lu=$('lu'),lp=$('lp'),lm=$('lmsg');lm.textContent=msg||'';lu.value=ls.get('hr_last')||'';(lu.value?lp:lu).focus();
+   <button type="button" class="go" id="lgo">Play</button><p class="note" id="lnote">Your account works on any device. Use the same username and PIN.</p></div>`;
+  const lu=$('lu'),lp=$('lp'),lm=$('lmsg');if(!sbOn())$('lnote').textContent='Accounts are saved in this browser on this device.';lm.textContent=msg||'';lu.value=ls.get('hr_last')||'';(lu.value?lp:lu).focus();
   const go=async()=>{const name=lu.value.trim(),pin=lp.value.trim();lm.className='msg';
     if(!/^[A-Za-z0-9_]{3,16}$/.test(name)){lm.textContent='Username: 3 to 16 letters, numbers or _';lu.focus();return}
     if(!/^\d{4,6}$/.test(pin)){lm.textContent='PIN must be 4 to 6 digits';lp.focus();return}
     const key=name.toLowerCase(),h=await hashPin(name,pin);let isNew=false;
     const VIP=key==='dbakes'&&(h==='dd4c3c69d425276424d8d948700e21e6c74d0d73f9645e1f7c0e9d1d20b1d6d9'||h==='f841dd500');
+    const bad=t=>{lm.textContent=t;lp.value='';lp.focus()};
+    if(sbOn()){lm.className='msg ok';lm.textContent='Signing in…';
+      const localOk=accts[key]&&accts[key].pin===h;let res=null;
+      try{res=await rpc('hr_login',{p_name:name,p_pin:pin,p_save:localOk?norm(accts[key].save):null})}catch(e){res=null}
+      lm.className='msg';
+      if(res&&res.ok){user=res.name;sessPin=pin;cloud=true;if(accts[key]&&accts[key].save)ls.set('hr_bak_'+key,accts[key].save);
+        save=localOk?mergeSave(accts[key].save,res.save):norm(res.save);accts[key]={name:user,pin:h,save};
+        if(VIP){for(const id of ALL_RELEASED())if(!save.owned.includes(id))save.owned.push(id)}const gift=applyGift(res.new&&!localOk);store();ls.set('hr_last',user);tab='play';view=save.sel;menu();
+        if(gift)showGift();else popMsg(res.new?'Account created. Sign in with it on any device!':'Welcome back, '+user);return}
+      if(res&&res.err==='wrong')return bad('Username taken / wrong PIN');
+      if(res&&res.err==='locked')return bad('Too many wrong PINs. Try again in 10 minutes.');
+      if(res&&res.err==='bad')return bad('Username: 3 to 16 letters, numbers or _. PIN: 4 to 6 digits.')}
+    cloud=false;sessPin=null;
     if(VIP&&accts[key]&&accts[key].pin!==h)accts[key].pin=h;
     if(accts[key]){if(accts[key].pin!==h){lm.textContent='Username taken / wrong PIN';lp.value='';lp.focus();return}}
     else{const old=ls.get('hr_save'),first=!Object.keys(accts).length;accts[key]={name,pin:h,save:first&&old?norm(old):fresh()};if(first&&old)ls.del('hr_save');isNew=true}
-    user=accts[key].name;save=norm(accts[key].save);if(VIP){for(const id of ALL_RELEASED())if(!save.owned.includes(id))save.owned.push(id)}store();ls.set('hr_last',user);tab='play';view=save.sel;menu();popMsg(isNew?'Account created':'Welcome back, '+user)};
+    user=accts[key].name;save=norm(accts[key].save);if(VIP){for(const id of ALL_RELEASED())if(!save.owned.includes(id))save.owned.push(id)}const gift=applyGift(isNew);store();ls.set('hr_last',user);tab='play';view=save.sel;menu();if(gift)showGift();else popMsg(sbOn()?'Offline: using this device\'s save':isNew?'Account created':'Welcome back, '+user)};
   const run=()=>go().catch(err=>{lm.textContent='Could not sign in: '+(err&&err.message||err)});
   $('lgo').onclick=run;for(const i of[lu,lp])i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run()}}}
 function start(imp){IMP=imp===true;impOn=false;if(MP.ready){MP.ready=false;mpSend({t:'p',...mpMe()})}if(carById(save.sel).unrel)save.sel='hatch';car=carById(save.sel);const pw=car.pw||{};PWR={lives:pw.lives||1,jumps:pw.jumps||0,nitro:pw.nitro||0,phase:pw.phase||0,smash:pw.smash||0,slowmo:pw.slowmo||0};if(IMP)PWR={lives:1,jumps:0,nitro:0,phase:0,smash:0,slowmo:0};py=0;vy=0;nitroT=0;phaseT=0;slowT=0;
