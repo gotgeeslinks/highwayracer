@@ -194,6 +194,9 @@ const norm=s=>{const o=Object.assign(fresh(),s||{});o.set=Object.assign({...DEF}
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let accts=ls.get('hr_accounts')||{},user=null,save=fresh();
 let sessPin=null,cloud=false,pushT=0;
+// combine this device's save with the online one, so nothing is ever lost: most coins, every car, best score
+function mergeSave(a,b){const A=norm(a),B=norm(b),o=norm(Object.assign({},A,b||{}));o.coins=Math.max(A.coins,B.coins);o.best=Math.max(A.best,B.best);
+  o.owned=[...new Set([...A.owned,...B.owned])];o.codes=[...new Set([...(A.codes||[]),...(B.codes||[])])];o.sel=o.owned.includes(B.sel)&&B.coins>=A.coins?B.sel:A.sel;if(!o.owned.includes(o.sel))o.sel='hatch';return o}
 async function rpc(fn,args){const r=await fetch(SB.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(args),keepalive:fn==='hr_save'});
   if(!r.ok){const e=new Error(String(r.status));e.status=r.status;throw e}return r.json()}
 function pushNow(){clearTimeout(pushT);pushT=0;if(!cloud||!user||!sessPin)return;rpc('hr_save',{p_name:user,p_pin:sessPin,p_save:save}).catch(()=>{})}
@@ -508,7 +511,8 @@ function login(msg){mode='login';ov.hidden=false;clearTraffic();showHud(false);o
       const localOk=accts[key]&&accts[key].pin===h;let res=null;
       try{res=await rpc('hr_login',{p_name:name,p_pin:pin,p_save:localOk?norm(accts[key].save):null})}catch(e){res=null}
       lm.className='msg';
-      if(res&&res.ok){user=res.name;sessPin=pin;cloud=true;save=norm(res.new&&localOk?accts[key].save:res.save);accts[key]={name:user,pin:h,save};
+      if(res&&res.ok){user=res.name;sessPin=pin;cloud=true;if(accts[key]&&accts[key].save)ls.set('hr_bak_'+key,accts[key].save);
+        save=localOk?mergeSave(accts[key].save,res.save):norm(res.save);accts[key]={name:user,pin:h,save};
         if(VIP){for(const id of ALL_RELEASED())if(!save.owned.includes(id))save.owned.push(id)}store();ls.set('hr_last',user);tab='play';view=save.sel;menu();
         popMsg(res.new?'Account created. Sign in with it on any device!':'Welcome back, '+user);return}
       if(res&&res.err==='wrong')return bad('Username taken / wrong PIN');
