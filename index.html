@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Highway Rush</title>
-<meta name="claude:search" content="A 3D highway driving game: pull out of a parking lot, merge into moving traffic and weave past sedans, motorbikes, police cruisers, limos, cement mixers, fire trucks, RVs, buses and trucks that each drive at their own speed. Realistic or arcade physics with gears and handbrake drifts, coins from distance, near misses and drifts, and a garage of faster cars. Starts with a username and PIN sign-in, then a dusk-lit endless traffic racer with a hidden car unlocked by three secret codes, highway exits and loop on-ramps, blacked-out unreleased cars in the garage, daily and weekly leaderboards, online multiplayer lobbies with codes where friends race and bump each other while a giant wave chases them, car rarities from common to mythic with powers like extra lives, jumps, nitro and phasing, with a clean side menu for play, garage and settings.">
+<meta name="claude:search" content="A 3D highway driving game: pull out of a parking lot, merge into moving traffic and weave past sedans, motorbikes, police cruisers, limos, cement mixers, fire trucks, RVs, buses and trucks that each drive at their own speed. Realistic or arcade physics with gears and handbrake drifts, coins from distance, near misses and drifts, and a garage of faster cars. Starts with a username and PIN sign-in, then a dusk-lit endless traffic racer with a hidden car unlocked by three secret codes, highway exits and loop on-ramps, blacked-out unreleased cars in the garage, an Impossible mode with its own leaderboard, a coming-soon Race tab, daily and weekly leaderboards, online multiplayer lobbies with codes where friends race and bump each other while a giant wave chases them, car rarities from common to mythic with powers like extra lives, jumps, nitro and phasing, with a clean side menu for play, garage and settings.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: arcade energy on the road, a quiet dealer's menu off it
@@ -104,7 +104,12 @@ kbd{font:600 12px Barlow;color:#fff;background:#ffffff14;border:1px solid #fffff
 .lbrow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15px}
 .lbrow b{font-family:'Russo One',sans-serif;font-weight:400}.lbrow.me{background:#ffb70318}.lbrow.me .lbn{color:var(--amber)}
 .lbn{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbn small{display:block;color:var(--mute);font-weight:500;font-size:12px}.lbs{color:var(--gold);text-align:right;white-space:nowrap}
-.tabs{gap:18px}
+.side>*{flex-shrink:0}
+.tabs{gap:14px;overflow-x:auto;scrollbar-width:none}.tabs button{flex:none;font-size:15px}
+.lockbox{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:26px 0 10px}.lockbox h2{font:26px 'Russo One',sans-serif;margin:6px 0 0}.lockbox p{margin:0;color:var(--mute);font-size:16px}
+span.newtag{font:13px 'Russo One',sans-serif;color:#ffd60a;margin-left:8px;vertical-align:2px;letter-spacing:.03em;text-shadow:0 0 10px #ffd60a66}
+button.alt.imp{border-color:#ff4d6d;color:#ff8fa3}
+.seg button{padding:0 4px}
 .rar{font:700 11px Barlow,sans-serif;border:1px solid;border-radius:5px;padding:1px 6px;margin-left:8px;vertical-align:2px;white-space:nowrap}
 .pwr{color:#7df9ff;margin-top:4px}.powline{font-size:14px;color:#7df9ff;margin:6px 0 0}
 .coderow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#redeem{width:100%}.coderow input{width:100%;text-align:center;letter-spacing:.08em;font:600 16px Barlow,sans-serif;padding:10px 12px;min-height:48px;border-radius:10px;border:1px solid #ffffff33;background:#0b1020;color:#fff;text-transform:uppercase}.coderow input:focus{outline:3px solid var(--amber);outline-offset:1px}.coderow .alt{padding:10px 16px}
@@ -149,14 +154,17 @@ const CARS=[
  {id:'phantom',rar:'mythic',pw:{lives:3,jumps:3,phase:2,nitro:3},name:'Phantom X',secret:1,price:0,top:390,hp:1350,kg:1300,trac:11,acc:18,hand:18,col:0x0b0b12,st:0x00f5ff,glow:0x00f5ff,l:4.85,w:2.1,h:.47,cl:1.35,cz:-.05,ch:.4,sp:2}];
 const UNREL=[
  {id:'u_comet',rar:'epic',pw:{nitro:3,jumps:2},name:'Comet RS',top:300,hp:700,kg:1350,trac:9,acc:14,hand:16,col:0x050505,l:4.4,w:1.95,h:.5,cl:1.5,cz:.1,ch:.42,sp:1},
- {id:'u_bandit',rar:'rare',pw:{smash:2},name:'Bandit Pickup',top:200,hp:420,kg:2100,trac:6,acc:9,hand:11,col:0x050505,l:5.3,w:2.1,h:.95,cl:2.2,cz:-.7,ch:.62},
+ {id:'u_bandit',rel:1,price:2000,rar:'rare',pw:{smash:2},name:'Bandit Pickup',top:200,hp:420,kg:2100,trac:6,acc:9,hand:11,col:0xc1121f,st:0x111111,l:5.3,w:2.1,h:.95,cl:2.2,cz:-.7,ch:.62},
  {id:'u_volt',rar:'epic',pw:{magnet:1,nitro:2},name:'Volt EV',top:260,hp:670,kg:1900,trac:9.5,acc:15,hand:14,col:0x050505,l:4.7,w:2,h:.62,cl:2.6,cz:.1,ch:.55},
  {id:'u_raptor',rar:'rare',pw:{jumps:2,smash:1},name:'Raptor Trail',top:190,hp:380,kg:2000,trac:6.5,acc:9,hand:12,col:0x050505,l:4.6,w:2.15,h:1.05,cl:2.4,cz:.2,ch:.65},
  {id:'u_monarch',rar:'legendary',pw:{lives:2,slowmo:2},name:'Monarch GT',top:320,hp:800,kg:1700,trac:9,acc:14,hand:14,col:0x050505,l:5,w:2.05,h:.58,cl:1.9,cz:.4,ch:.46},
  {id:'u_nova',rar:'mythic',pw:{lives:3,jumps:3,phase:2,slowmo:2,magnet:1},name:'Nova Concept',top:420,hp:1600,kg:1250,trac:12,acc:20,hand:19,col:0x050505,l:4.9,w:2.15,h:.42,cl:1.2,cz:-.1,ch:.36,sp:2},
  {id:'u_drifter',rar:'rare',pw:{driftX:3},name:'Kaze Drifter',top:250,hp:400,kg:1250,trac:7.5,acc:11,hand:18,col:0x050505,l:4.3,w:1.85,h:.62,cl:1.9,cz:.2,ch:.52,sp:1},
  {id:'u_titan',rar:'epic',pw:{smash:4,lives:2},name:'Titan Hauler',top:180,hp:500,kg:2600,trac:5.5,acc:8,hand:10,col:0x050505,l:5.6,w:2.2,h:1.1,cl:2.3,cz:-.6,ch:.7}];
-for(const u of UNREL){u.unrel=1;u.price=0;CARS.push(u)}
+for(const u of UNREL){if(!u.rel){u.unrel=1;u.price=0}CARS.push(u)}
+const RORD={common:0,rare:1,epic:2,legendary:3,mythic:4},grp=c=>c.unrel?2:c.secret?1:0;
+CARS.sort((a,b)=>grp(a)-grp(b)||(grp(a)===2?RORD[a.rar]-RORD[b.rar]||a.name.localeCompare(b.name):a.price-b.price));
+const NEWCARS=['u_bandit'];const newTag=c=>NEWCARS.includes(c.id)?'<span class="newtag">NEW!</span>':'';
 const RARC={common:'#aab3c5',rare:'#4cc9f0',epic:'#c77dff',legendary:'#ffb703',mythic:'#ff4d6d'};
 const rarTag=c=>`<span class="rar" style="color:${RARC[c.rar]};border-color:${RARC[c.rar]}66">${c.rar[0].toUpperCase()+c.rar.slice(1)}</span>`;
 function powerText(c){const p=c.pw||{},a=[];if(p.lives)a.push(`${p.lives} lives`);if(p.jumps)a.push(`${p.jumps} jumps (E)`);if(p.nitro)a.push(`${p.nitro} nitro boosts (Q)`);if(p.phase)a.push(`${p.phase} ghost modes, 3 to 5 s (F)`);if(p.smash)a.push(`${p.smash} smashes (ram through cars)`);if(p.slowmo)a.push(`${p.slowmo} slow-mo (R)`);if(p.magnet)a.push('double near-miss coins');if(p.driftX)a.push(p.driftX>2?'triple drift coins':'double drift coins');return a.length?a.join(' · '):'No power'}
@@ -171,11 +179,14 @@ const SB={url:'https://falyudhwaqusuqhevdtn.supabase.co',key:'sb_publishable_Ozs
 const sbOn=()=>!!(SB.url&&SB.key);
 function periodStart(weekly){const now=new Date(),p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now).map(x=>[x.type,x.value]));
   let back=((+p.hour%24)*3600+(+p.minute)*60+(+p.second))*1000+now.getMilliseconds();if(weekly)back+=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(p.weekday)*864e5;return new Date(now.getTime()-back)}
-async function sbSend(row){const r=await fetch(SB.url.replace(/\/$/,'')+'/rest/v1/scores',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row)});if(!r.ok)throw new Error(r.status)}
-async function sbTop(weekly){const since=periodStart(weekly).toISOString();
-  const r=await fetch(SB.url.replace(/\/$/,'')+'/rest/v1/scores?select=username,score,car&created_at=gte.'+encodeURIComponent(since)+'&order=score.desc&limit=500',{headers:{apikey:SB.key}});if(!r.ok)throw new Error(r.status);
+async function sbSend(row){const go=b=>fetch(SB.url.replace(/\/$/,'')+'/rest/v1/scores',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(b)});
+  let r=await go(row);if(!r.ok&&r.status===400&&row.mode==='endless'){const {mode,...rest}=row;r=await go(rest)}if(!r.ok)throw new Error(r.status)}
+async function sbTop(kind){const q=kind==='i'?'mode=eq.impossible':'mode=eq.endless'+(kind==='a'?'':'&created_at=gte.'+encodeURIComponent(periodStart(kind==='w').toISOString()));
+  const base=SB.url.replace(/\/$/,'')+'/rest/v1/scores?select=username,score,car&order=score.desc&limit=500&';let r=await fetch(base+q,{headers:{apikey:SB.key}});
+  if(!r.ok&&r.status===400){if(kind==='i')throw new Error('needs-update');r=await fetch(base+(kind==='a'?'':'created_at=gte.'+encodeURIComponent(periodStart(kind==='w').toISOString())),{headers:{apikey:SB.key}})}
+  if(!r.ok)throw new Error(r.status);
   const seen=new Set(),out=[];for(const x of await r.json()){const k=String(x.username).toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(x)}return out}
-let lbWeekly=false;
+let lbKind='d';
 // ---------- accounts (username + PIN, saved in this browser) ----------
 const fresh=()=>({coins:0,owned:['hatch'],sel:'hatch',best:0,codes:[],set:{...DEF}});
 const norm=s=>{const o=Object.assign(fresh(),s||{});o.set=Object.assign({...DEF},(s&&s.set)||{});if(!Array.isArray(o.owned))o.owned=['hatch'];if(!Array.isArray(o.codes))o.codes=[];return o};
@@ -372,7 +383,7 @@ let mode='menu',tab='play',view=save.sel,traffic=[],dead=0,deadMsg='',t=0,speed=
 const keys={L:0,R:0,U:0,D:0,H:0};
 let eng={};
 function engine(c){const v=c.top/3.6,P=c.hp*745.7*.85,m=c.kg;return{P,m,v,cda:Math.max(.2,2*(P-.12*m*v)/(1.2*v*v*v)),gears:[.22,.36,.51,.66,.82,1.02].map(f=>f*v)}}
-let popped=false,lineT=0,strikes=0;
+let popped=false,lineT=0,strikes=0,IMP=false,impOn=false;
 const runCoins=()=>popped?0:Math.floor(dist/100)+missCoins+driftCoins;
 // riding a white lane line (between lanes) starts a 5 s countdown, then the tyre pops
 function lineCheck(dt){const near=[-5,0,5].some(l=>Math.abs(px-l)<1);
@@ -387,7 +398,7 @@ function laneFree(lane,z,len,gapX){return !traffic.some(o=>o.lane===lane&&Math.a
 const FAST=['sports','police','motorbike','convertible'];
 function spawn(z,behind){const v=makeVeh(pickType()),r=Math.random(),lane=v.big?(r<.7?3:2):FAST.includes(v.type)?(r<.6?0:r<.9?1:2):(Math.random()*4|0);
   const no=()=>{disposeG(v.g)};
-  if(!behind&&traffic.filter(o=>Math.abs(o.z-z)<80).length>=Math.min(9,5+areaIdx))return no();
+  if(!behind&&traffic.filter(o=>Math.abs(o.z-z)<80).length>=(impOn?13:Math.min(9,5+areaIdx)))return no();
   if(!laneFree(lane,z,v.l,behind?6:14))return no();
   if(!behind){const busy=new Set(traffic.filter(o=>Math.abs(o.z-z)<24).map(o=>o.lane));busy.add(lane);if(busy.size>=4)return no()}
   if(behind){if(v.base<speed+4)v.base=speed+4+Math.random()*4;if(Math.abs(LANES[lane]-px)<3)return no()}
@@ -397,7 +408,7 @@ function spawnEnter(){const v=makeVeh(pick(['car','suv','taxi','van','pickup','s
   v.st='enter';v.s=0;v.lane=-1;v.sig=0;v.cd=2;v.passed=true;v.base=v.base;v.speed=13;v.mv=3;v.stuck=0;v.wantExit=false;
   const [x,lz,a]=onPath(0);v.x=v.tx=x;v.z=ic.position.z+lz;v.g.position.set(x,0,v.z);v.g.rotation.y=a;scene.add(v.g);traffic.push(v)}
 function popMsg(s){const p=$('pop');p.textContent=s;p.classList.remove('on');void p.offsetWidth;p.classList.add('on')}
-function hud(){{const a=[];if((car.pw||{}).lives)a.push('Lives '+PWR.lives);if(PWR.jumps||(car.pw||{}).jumps)a.push('Jumps '+PWR.jumps+' (E)');if((car.pw||{}).nitro)a.push((nitroT>0?'NITRO! ':'Nitro ')+PWR.nitro+' (Q)');if((car.pw||{}).phase)a.push('Ghost '+PWR.phase+' (F)');if((car.pw||{}).smash)a.push('Smash '+PWR.smash);if((car.pw||{}).slowmo)a.push((slowT>0?'SLOW-MO! ':'Slow-mo ')+PWR.slowmo+' (R)');$('pwr').textContent=a.join(' · ')}$('sc').textContent=Math.floor(score).toLocaleString();$('spd').textContent=Math.round(spU(speed));$('nm').textContent=misses;$('cr').textContent=runCoins();
+function hud(){{const a=[];if(IMP)a.push(impOn?'IMPOSSIBLE MODE':'Impossible mode starts at 150 m');else{if((car.pw||{}).lives)a.push('Lives '+PWR.lives);if(PWR.jumps||(car.pw||{}).jumps)a.push('Jumps '+PWR.jumps+' (E)');if((car.pw||{}).nitro)a.push((nitroT>0?'NITRO! ':'Nitro ')+PWR.nitro+' (Q)');if((car.pw||{}).phase)a.push('Ghost '+PWR.phase+' (F)');if((car.pw||{}).smash)a.push('Smash '+PWR.smash);if((car.pw||{}).slowmo)a.push((slowT>0?'SLOW-MO! ':'Slow-mo ')+PWR.slowmo+' (R)')}$('pwr').textContent=a.join(' · ')}$('sc').textContent=Math.floor(score).toLocaleString();$('spd').textContent=Math.round(spU(speed));$('nm').textContent=misses;$('cr').textContent=runCoins();
   const real=save.set.phys==='real';$('gear').hidden=!real;if(real){$('gr').textContent=shiftT>0?'–':gear+1;$('rpm').style.width=Math.min(100,rpm/7500*100)+'%'}
   $('gearL').textContent=!merged?(speed<1?'Hold W to pull out':'Merge onto the highway'):keys.H?'Handbrake':keys.D?'Braking':''}
 function showHud(on){$('wv').hidden=!(on&&MP.started);for(const id of['hl','hr'])$(id).hidden=!on;$('tc').classList.toggle('on',on);if(!on)$('dr').hidden=true;$('unitL').textContent=unitName()}
@@ -411,15 +422,15 @@ function menu(){setArea(0,false);mode='menu';ov.hidden=false;clearTraffic();show
   const show=tab==='garage'?carById(view):tab==='mp'&&MP.link?carById(MP.carId||save.sel):carById(save.sel);setModel(show);P.position.set(0,0,0);P.rotation.set(0,0,0);px=0;tailMat.color.setHex(0x991515);
   let pane='';
   if(tab==='play'){car=carById(save.sel);pane=`<div class="hero"><h2>${car.name}</h2><p>${save.set.phys==='real'?'Realistic':'Arcade'} driving · start in the parking lot</p></div>
-   <p class="powline">${rarTag(car)} ${powerText(car)}</p>${statRows(car)}<button class="go" id="play">Play solo</button><button class="alt" id="mpgo2">Multiplayer</button>
+   <p class="powline">${rarTag(car)} ${powerText(car)}</p>${statRows(car)}<button class="go" id="play">Play solo</button><button class="alt" id="mpgo2">Multiplayer</button><button class="alt imp" id="impgo">Impossible mode</button><p class="note">Impossible: after 150 m, cars keep cutting in front of you. No powers. Scores go to the Impossible leaderboard.</p>
    <div class="keys"><span>Gas</span><span><kbd>W</kbd> <kbd>↑</kbd></span><span>Brake</span><span><kbd>S</kbd> <kbd>↓</kbd></span><span>Steer</span><span><kbd>A</kbd> <kbd>D</kbd> <kbd>←</kbd> <kbd>→</kbd></span><span>Handbrake drift</span><span><kbd>Space</kbd> <kbd>Shift</kbd></span><span>Multiplayer leave</span><span><kbd>Esc</kbd></span><span>Powers</span><span><kbd>E</kbd> jump <kbd>Q</kbd> nitro <kbd>F</kbd> ghost <kbd>R</kbd> slow-mo</span><span>Pause</span><span><kbd>P</kbd> <kbd>Esc</kbd></span></div>
    <p class="note">Coins: 1 per 100 m, 10 per near miss (20 past big vehicles), drifts pay by length.</p>`}
   else if(tab==='garage'){const c=carById(view),own=save.owned.includes(c.id)&&!c.unrel,sel=save.sel===c.id;
    const act=sel?'<button class="go" disabled>Currently driving</button>':own?'<button class="go" id="act">Drive this car</button>':save.coins>=c.price?`<button class="go" id="act">Buy for ${c.price.toLocaleString()} coins</button>`:`<button class="go" disabled>Need ${(c.price-save.coins).toLocaleString()} more coins</button>`;
    const locked=c.secret&&!own,act2=locked?'<button class="go" disabled>Enter the 3 secret codes below</button>':act;
-   pane=c.unrel?`<div class="hero"><h2>Unreleased</h2><p>Coming soon ${rarTag(c)}</p><p class="powline">Power: ${powerText(c)}</p></div><div class="stats"><span>Top speed</span>${bar(0,1)}<b>???</b><span>Power</span>${bar(0,1)}<b>???</b><span>Weight</span>${bar(0,1)}<b>???</b><span>Handling</span>${bar(0,1)}<b>???</b></div><button class="go" disabled>Unreleased</button>`:`<div class="hero"><h2>${locked?'Secret car':c.name}</h2><p>${locked?'Locked':own?'Owned':c.price?c.price.toLocaleString()+' coins':'Free'} ${rarTag(c)}</p><p class="powline">Power: ${locked?'???':powerText(c)}</p></div>${statRows(c)}${act2}`;
+   pane=c.unrel?`<div class="hero"><h2>Unreleased</h2><p>Coming soon ${rarTag(c)}</p><p class="powline">Power: ${powerText(c)}</p></div><div class="stats"><span>Top speed</span>${bar(0,1)}<b>???</b><span>Power</span>${bar(0,1)}<b>???</b><span>Weight</span>${bar(0,1)}<b>???</b><span>Handling</span>${bar(0,1)}<b>???</b></div><button class="go" disabled>Unreleased</button>`:`<div class="hero"><h2>${locked?'Secret car':c.name}${newTag(c)}</h2><p>${locked?'Locked':own?'Owned':c.price?c.price.toLocaleString()+' coins':'Free'} ${rarTag(c)}</p><p class="powline">Power: ${locked?'???':powerText(c)}</p></div>${statRows(c)}${act2}`;
    pane+=`
-    <div class="list">${CARS.map(k=>`<button class="row${k.id===view?' on':''}" data-id="${k.id}"><span class="dot" style="background:${k.unrel?'#000':hex(k.col)}"></span><span class="nm"${k.unrel?' style="color:#7d8597"':''}>${k.unrel?'Unreleased':k.secret&&!save.owned.includes(k.id)?'??? Secret car':k.name}${rarTag(k)}</span>
+    <div class="list">${CARS.map(k=>`<button class="row${k.id===view?' on':''}" data-id="${k.id}"><span class="dot" style="background:${k.unrel?'#000':hex(k.col)}"></span><span class="nm"${k.unrel?' style="color:#7d8597"':''}>${k.unrel?'Unreleased':k.secret&&!save.owned.includes(k.id)?'??? Secret car':k.name}${rarTag(k)}${newTag(k)}</span>
      <span class="pr">${k.unrel?'Coming soon':save.sel===k.id?'<span class="own">Driving</span>':save.owned.includes(k.id)?'<span class="own">Owned</span>':k.secret?'Locked':k.price?coinTag(k.price):'Free'}</span></button>`).join('')}</div>
     ${save.owned.includes('phantom')?'<p class="note">Secret car unlocked.</p>':`<div class="setrow" style="border:0"><label for="c1">Secret codes</label><div class="coderow">${[1,2,3].map(i=>`<input id="c${i}" class="cin" maxlength="12" spellcheck="false" autocapitalize="characters" autocomplete="off" aria-label="Code ${i}" placeholder="Code ${i}">`).join('')}</div><button type="button" class="alt" id="redeem">Unlock</button><small id="cmsg">Type all 3 codes in order, then press Unlock.</small></div>`}`}
   else if(tab==='mp'){if(!MP.link){pane=`<div class="hero"><h2>Multiplayer</h2><p>Race your friends and outrun the wave</p></div>
@@ -432,8 +443,10 @@ function menu(){setArea(0,false);mode='menu';ov.hidden=false;clearTraffic();show
    <div class="lb" id="mpl"></div><p class="note" id="mpst"></p>
    <div class="setrow" style="border:0;padding:0"><label for="mpcar">Your car</label><select id="mpcar"${MP.ready?' disabled':''}>${mpCarSelectHTML()}</select></div>
    <button class="go" id="mpready">${MP.ready?'Not ready':'Ready'}</button><button class="alt" id="mpleave">Leave lobby</button>`}
-  else if(tab==='ranks'){pane=`<div class="seg"><button id="lbD" aria-pressed="${!lbWeekly}">Daily</button><button id="lbW" aria-pressed="${lbWeekly}">Weekly</button></div>
-   <p class="note">${lbWeekly?'Best scores since Monday. Resets every Monday at midnight Eastern.':'Best scores today. Resets every night at midnight Eastern.'}</p>
+  else if(tab==='race'){pane=`<div class="lockbox"><svg viewBox="0 0 120 140" width="120" height="140" aria-hidden="true"><path d="M30 62V42a30 30 0 0 1 60 0v20" fill="none" stroke="#aab3c5" stroke-width="12" stroke-linecap="round"/><rect x="14" y="60" width="92" height="74" rx="14" fill="#ffb703"/><circle cx="60" cy="92" r="10" fill="#14213d"/><rect x="55" y="96" width="10" height="22" rx="4" fill="#14213d"/></svg>
+   <h2>Racing</h2><p>Coming soon</p></div><button class="go" id="raceback">Go back to Endless</button>`}
+  else if(tab==='ranks'){pane=`<div class="seg">${[['d','Daily'],['w','Weekly'],['a','All-time'],['i','Impossible']].map(([k,n])=>`<button data-lb="${k}" aria-pressed="${lbKind===k}">${n}</button>`).join('')}</div>
+   <p class="note">${{d:'Best endless scores today. Resets every night at midnight Eastern.',w:'Best endless scores since Monday. Resets every Monday at midnight Eastern.',a:'Best endless scores of all time.',i:'Best Impossible mode scores of all time.'}[lbKind]}</p>
    <div class="lb" id="lb"><p class="note">Loading…</p></div><button class="alt" id="lbR">Refresh</button>`}
   else{pane=`<div>
    <div class="setrow"><label>Driving physics</label><div class="seg">${segBtn('phys','real','Realistic')}${segBtn('phys','arcade','Arcade')}</div><small>${save.set.phys==='real'?'Gears, real power and weight, momentum in steering, real braking distances.':'Instant steering, quick acceleration and strong brakes.'}</small></div>
@@ -442,13 +455,15 @@ function menu(){setArea(0,false);mode='menu';ov.hidden=false;clearTraffic();show
    <div class="setrow"><label>Camera</label><div class="seg">${segBtn('cam','chase','Chase')}${segBtn('cam','close','Close')}${segBtn('cam','hood','Hood')}</div></div>
    <div class="setrow"><label>Progress</label><button class="alt" id="rst">${resetArm?'Tap again to erase coins and cars':'Reset coins and cars'}</button></div></div>`}
   ov.innerHTML=`<aside class="side"><div class="sh"><p class="brand">Highway Rush</p><div class="meta"><span class="who" id="who"></span>${coinTag(save.coins)}<span>Best ${Math.floor(save.best).toLocaleString()}</span><button class="link" id="out">Sign out</button></div></div>
-   <div class="tabs" role="tablist">${[['play','Play'],['garage','Garage'],['ranks','Ranks'],['settings','Settings']].map(([k,n])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k||(tab==='mp'&&k==='play')}">${n}</button>`).join('')}</div>
+   <div class="tabs" role="tablist">${[['play','Play'],['garage','Garage'],['race','Race'],['ranks','Ranks'],['settings','Settings']].map(([k,n])=>`<button role="tab" data-t="${k}" aria-selected="${tab===k||(tab==='mp'&&k==='play')}">${n}</button>`).join('')}</div>
    <div class="pane">${pane}</div></aside>`;
   const side=ov.querySelector('.side'),keep=fn=>()=>{const sc=side.scrollTop;fn();menu();ov.querySelector('.side').scrollTop=sc};
   $('who').textContent=user;$('out').onclick=()=>{user=null;save=fresh();login('')};
   for(const b of ov.querySelectorAll('[data-t]'))b.onclick=()=>{tab=b.dataset.t;if(tab==='garage')view=save.sel;resetArm=false;menu()};
-  if($('play')){$('play').onclick=start;$('play').focus()}
+  if($('play')){$('play').onclick=()=>start(false);$('play').focus()}
+  if($('raceback'))$('raceback').onclick=()=>{tab='play';menu()};
   if($('mpgo2'))$('mpgo2').onclick=()=>{tab='mp';menu()};
+  if($('impgo'))$('impgo').onclick=()=>start(true);
   if($('mpc'))$('mpc').onclick=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=A[Math.random()*A.length|0];mpJoin(c,true)};
   if($('mpj')){const ci=$('mpcode'),go=()=>mpJoin(ci.value.trim().toUpperCase(),false);$('mpj').onclick=go;ci.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}}}
   if($('mpback2'))$('mpback2').onclick=()=>{tab='play';menu()};
@@ -465,7 +480,7 @@ function menu(){setArea(0,false);mode='menu';ov.hidden=false;clearTraffic();show
     $('redeem').onclick=go;ins.forEach((i,n)=>i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();n<2?ins[n+1].focus():go()}})}
   if($('act'))$('act').onclick=keep(()=>{const c=carById(view);if(!save.owned.includes(c.id)){save.coins-=c.price;save.owned.push(c.id);popMsg('New car!')}save.sel=c.id;store()});
   for(const b of ov.querySelectorAll('[data-s]'))b.onclick=keep(()=>{save.set[b.dataset.s]=b.dataset.v;store()});
-  if($('lb')){$('lbD').onclick=()=>{lbWeekly=false;menu()};$('lbW').onclick=()=>{lbWeekly=true;menu()};$('lbR').onclick=()=>loadLb();loadLb()}
+  if($('lb')){for(const b of ov.querySelectorAll('[data-lb]'))b.onclick=()=>{lbKind=b.dataset.lb;menu()};$('lbR').onclick=()=>loadLb();loadLb()}
   if($('rst'))$('rst').onclick=keep(()=>{if(resetArm){save.coins=0;save.owned=['hatch'];save.sel='hatch';save.best=0;store();resetArm=false;popMsg('Progress reset')}else resetArm=true});
   resize()}
 function login(msg){mode='login';ov.hidden=false;clearTraffic();showHud(false);ov.className='mid';lot.visible=false;lotOn=false;ic.visible=false;icOn=false;for(const r of rTrees)r.visible=true;for(const r of rightSide)r.visible=true;
@@ -487,7 +502,7 @@ function login(msg){mode='login';ov.hidden=false;clearTraffic();showHud(false);o
     user=accts[key].name;save=norm(accts[key].save);if(VIP){for(const id of ALL_RELEASED())if(!save.owned.includes(id))save.owned.push(id)}store();ls.set('hr_last',user);tab='play';view=save.sel;menu();popMsg(isNew?'Account created':'Welcome back, '+user)};
   const run=()=>go().catch(err=>{lm.textContent='Could not sign in: '+(err&&err.message||err)});
   $('lgo').onclick=run;for(const i of[lu,lp])i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run()}}}
-function start(){if(MP.ready){MP.ready=false;mpSend({t:'p',...mpMe()})}if(carById(save.sel).unrel)save.sel='hatch';car=carById(save.sel);const pw=car.pw||{};PWR={lives:pw.lives||1,jumps:pw.jumps||0,nitro:pw.nitro||0,phase:pw.phase||0,smash:pw.smash||0,slowmo:pw.slowmo||0};py=0;vy=0;nitroT=0;phaseT=0;slowT=0;
+function start(imp){IMP=imp===true;impOn=false;if(MP.ready){MP.ready=false;mpSend({t:'p',...mpMe()})}if(carById(save.sel).unrel)save.sel='hatch';car=carById(save.sel);const pw=car.pw||{};PWR={lives:pw.lives||1,jumps:pw.jumps||0,nitro:pw.nitro||0,phase:pw.phase||0,smash:pw.smash||0,slowmo:pw.slowmo||0};if(IMP)PWR={lives:1,jumps:0,nitro:0,phase:0,smash:0,slowmo:0};py=0;vy=0;nitroT=0;phaseT=0;slowT=0;
   for(const b of document.querySelectorAll('#tc [data-p]'))b.hidden=!PWR[b.dataset.p];eng=engine(car);setModel(car);reset();ov.hidden=true;ov.className='';showHud(true);mode='play';resize();last=performance.now();
   for(let z=-330;z<40;z+=7){spawn(z,z>-20);if(z<-60)spawn(z+3,false)}popMsg('Pull out and merge')}
 function pause(on){if(MP.started){if(on||mode==='play')mpLeaveConfirm();return}if(on&&mode==='play'){mode='paused';ov.className='mid';ov.hidden=false;
@@ -496,26 +511,26 @@ function pause(on){if(MP.started){if(on||mode==='play')mpLeaveConfirm();return}i
   else if(!on&&mode==='paused'){mode='play';ov.hidden=true;last=performance.now()}}
 function loadLb(){const box=$('lb');if(!box)return;const note=t=>{box.innerHTML='';const p=document.createElement('p');p.className='note';p.textContent=t;box.appendChild(p)};
   if(!sbOn())return note("The leaderboard isn't connected yet.");note('Loading…');
-  sbTop(lbWeekly).then(list=>{if(!$('lb'))return;box.innerHTML='';if(!list.length)return note('No scores yet. Be the first!');
+  sbTop(lbKind).then(list=>{if(!$('lb'))return;box.innerHTML='';if(!list.length)return note('No scores yet. Be the first!');
     let mine=-1;list.forEach((x,i)=>{if(user&&String(x.username).toLowerCase()===user.toLowerCase())mine=i});
     list.slice(0,10).forEach((x,i)=>box.appendChild(lbRow(i+1,x,i===mine)));
     if(mine>=10){const gap=document.createElement('p');gap.className='note';gap.textContent='…';box.appendChild(gap);box.appendChild(lbRow(mine+1,list[mine],true))}})
-  .catch(()=>{if($('lb'))note("Couldn't load the leaderboard. Check your internet and try Refresh.")})}
+  .catch(e=>{if($('lb'))note(e&&e.message==='needs-update'?'The Impossible leaderboard needs a quick database update first.':"Couldn't load the leaderboard. Check your internet and try Refresh.")})}
 function lbRow(n,x,me){const r=document.createElement('div');r.className='lbrow'+(me?' me':'');
   const a=document.createElement('b');a.textContent='#'+n;const m=document.createElement('span');m.className='lbn';m.textContent=x.username;
   const c=document.createElement('small');c.textContent=x.car||'';m.appendChild(c);const sc=document.createElement('b');sc.className='lbs';sc.textContent=Number(x.score).toLocaleString();r.append(a,m,sc);return r}
 let lastPost='';
-function postScore(){lastPost='';if(!sbOn()||!merged||score<1||!user)return;lastPost='Sending score to the leaderboard…';
-  sbSend({username:user,score:Math.min(5e6,Math.floor(score)),car:car.name}).then(()=>{lastPost='Score posted to the daily and weekly leaderboards.';const e=$('lbmsg');if(e)e.textContent=lastPost})
+function postScore(){lastPost='';const md=IMP?'impossible':'endless';if(!sbOn()||!merged||score<1||!user)return;lastPost='Sending score to the leaderboard…';
+  sbSend({username:user,score:Math.min(5e6,Math.floor(score)),car:car.name,mode:md}).then(()=>{lastPost=md==='impossible'?'Score posted to the Impossible leaderboard.':'Score posted to the daily, weekly and all-time leaderboards.';const e=$('lbmsg');if(e)e.textContent=lastPost})
   .catch(()=>{lastPost="Couldn't post your score to the leaderboard.";const e=$('lbmsg');if(e)e.textContent=lastPost})}
-function bank(){postScore();const c=runCoins();save.coins+=c;if(score>save.best)save.best=score;store();return c}
-function over(){const nb=score>save.best,dc=Math.floor(dist/100),c=bank();mode='over';showHud(false);ov.className='mid';ov.hidden=false;
-  ov.innerHTML=`<div class="card"><h2>${nb?'New best!':deadMsg}</h2><div class="res">${Math.floor(score).toLocaleString()}</div>
+function bank(){postScore();const c=runCoins();save.coins+=c;if(!IMP&&score>save.best)save.best=score;store();return c}
+function over(){const nb=!IMP&&score>save.best,dc=Math.floor(dist/100),c=bank();mode='over';showHud(false);ov.className='mid';ov.hidden=false;
+  ov.innerHTML=`<div class="card"><h2>${IMP?'Impossible: '+deadMsg:nb?'New best!':deadMsg}</h2><div class="res">${Math.floor(score).toLocaleString()}</div>
   <div class="brk"><span>Distance ${(dist/1000).toFixed(2)} km</span><b>+${popped?0:dc}</b><span>Near misses (${misses})</span><b>+${popped?0:missCoins}</b><span>Drifts</span><b>+${popped?0:driftCoins}</b><span style="color:#fff;font-weight:700">Coins earned</span><b>${coinTag(c)}</b></div>${popped?'<p style="color:#ff6b6b;font-weight:700">Your tire popped from riding the lane line'+(strikes>=3?' too many times':'')+', so you lost this run\'s coins.</p>':''}
   <p>Top speed ${Math.round(spU(topSpd))} ${unitName()} · Wallet ${coinTag(save.coins)}</p><p id="lbmsg" style="font-size:13px"></p>
   <div class="btns"><button class="go" id="again">Drive again</button><button class="alt" id="hm">Menu</button></div></div>`;
   {const e=$('lbmsg');if(e)e.textContent=lastPost}
-  $('again').onclick=start;$('hm').onclick=()=>{tab='play';menu()};$('again').focus()}
+  $('again').onclick=()=>start(IMP);$('hm').onclick=()=>{tab='play';menu()};$('again').focus()}
 
 // ---------- driving ----------
 function usePower(k){if(mode!=='play'||dead||!merged)return;
@@ -525,7 +540,7 @@ function usePower(k){if(mode!=='play'||dead||!merged)return;
   else if(k==='phase'&&PWR.phase>0&&phaseT<=0){PWR.phase--;phaseT=3+Math.random()*2;ghost=Math.max(ghost,phaseT);setGhostLook(true);popMsg(`Ghost mode ${phaseT.toFixed(1)}s`)}}
 const ghostM=new THREE.MeshBasicMaterial({color:0x7df9ff,transparent:true,opacity:.35,depthWrite:false});
 function setGhostLook(on){if(!PM)return;PM.traverse(m=>{if(!m.isMesh)return;if(on){if(!m.userData.om){m.userData.om=m.material;m.material=ghostM}}else if(m.userData.om){m.material=m.userData.om;m.userData.om=null}})}
-function endDrift(lost){if(drift>25&&!lost){const pts=Math.floor(drift),c=Math.floor(pts/20)*((car.pw||{}).driftX||1);score+=pts;driftCoins+=c;popMsg(`Drift +${pts} · +${c} coins`)}drift=0;if(!ghost)$('dr').hidden=true}
+function endDrift(lost){if(drift>25&&!lost){const pts=Math.floor(drift),c=Math.floor(pts/20)*(IMP?1:(car.pw||{}).driftX||1);score+=pts;driftCoins+=c;popMsg(`Drift +${pts} · +${c} coins`)}drift=0;if(!ghost)$('dr').hidden=true}
 function physReal(dt,steer,hb){
   const gs=eng.gears;if(shiftT>0)shiftT-=dt;
   if(gear<5&&speed>gs[gear]*.97&&shiftT<=0&&keys.U){gear++;shiftT=.28}else if(gear>0&&speed<gs[gear-1]*.62)gear--;
@@ -549,8 +564,8 @@ function physArcade(dt,steer,hb){
   const tvx=hb?speed*Math.sin(yaw)*.55+steer*car.hand*.35:steer*car.hand*grip;
   vx+=(tvx-vx)*Math.min(1,dt*(hb?4:9));slip=hb?yaw:0;head=0}
 function flipCar(o){o.st='flip';o.ft=0;o.fs=Math.random()<.5?-1:1;o.sig=0}
-function angerCar(o){o.angry=1;o.at=30;o.lane=-1;o.sig=0;o.tag=nameTag('ANGRY DRIVER','#ff4d4d');o.tag.scale.set(5,1.25,1);scene.add(o.tag)}
-function calmCar(o){if(o.tag){scene.remove(o.tag);o.tag.material.map.dispose();o.tag.material.dispose();o.tag=null}o.angry=0;let b=0;LANES.forEach((x,i)=>{if(Math.abs(x-o.x)<Math.abs(LANES[b]-o.x))b=i});o.lane=b;o.tx=LANES[b];o.mv=3}
+function angerCar(o){o.angry=1;o.at=32;o.ap='drop';o.wt=5;o.lane=-1;o.sig=0;o.tag=nameTag('ANGRY DRIVER','#ff4d4d');o.tag.scale.set(5,1.25,1);scene.add(o.tag)}
+function calmCar(o){if(!MP.started&&!traffic.some(q=>q!==o&&q.angry))$('wv').hidden=true;if(!MP.started)$('wv').hidden=true;if(o.tag){scene.remove(o.tag);o.tag.material.map.dispose();o.tag.material.dispose();o.tag=null}o.angry=0;let b=0;LANES.forEach((x,i)=>{if(Math.abs(x-o.x)<Math.abs(LANES[b]-o.x))b=i});o.lane=b;o.tx=LANES[b];o.mv=3}
 function crash(msg){$('lw').hidden=true;phaseT=0;setGhostLook(false);dead=1;deadMsg=msg;shake=1;speed*=.3;endDrift(true);PM.visible=true;$('dr').hidden=true;popMsg('CRASH!')}
 // ================= MULTIPLAYER =================
 // Lobby + match messages go over a Supabase Realtime broadcast channel named after the lobby code.
@@ -620,7 +635,7 @@ function renderLobby(){const box=$('mpl');if(!box)return;const l=mpLobbyList(),h
   const st=$('mpst');if(st){const busy=Object.values(MP.players).some(p=>p.inGame&&performance.now()-(p.rt||0)<3000);
     st.textContent=MP.cd>0?`Starting in ${Math.ceil(MP.cd)}…`:busy&&l.length<2?'A match is going on. You can join the next one when it ends.':MP.msg||(l.length<2?'Waiting for friends to join. Share the code!':l.every(p=>p.ready)?'Everyone is ready!':'Waiting for everyone to press Ready.')}}
 function mpCarSelectHTML(){return save.owned.filter(id=>!carById(id).unrel).map(id=>`<option value="${id}"${id===MP.carId?' selected':''}>${carById(id).name}</option>`).join('')}
-function startMP(){MP.t0=performance.now();popped=false;lineT=0;strikes=0;$('lw').hidden=true;MP.cd=0;MP.started=true;MP.done=false;MP.t=0;MP.out=false;MP.alive=0;MP.pushV=0;MP.bumpCd=0;MP.smashed.clear();MP.coins=0;
+function startMP(){IMP=false;impOn=false;MP.t0=performance.now();popped=false;lineT=0;strikes=0;$('lw').hidden=true;MP.cd=0;MP.started=true;MP.done=false;MP.t=0;MP.out=false;MP.alive=0;MP.pushV=0;MP.bumpCd=0;MP.smashed.clear();MP.coins=0;
   car=carById(MP.carId||save.sel);eng=engine(car);setModel(car);reset();lot.visible=false;lotOn=false;ic.visible=false;icOn=false;for(const r of rightSide)r.visible=true;for(const r of rTrees)r.visible=true;
   const order=MP.roster.length?MP.roster:[MP.id],i=Math.max(0,order.indexOf(MP.id));px=LANES[i%4];dist=-Math.floor(i/4)*9;merged=true;ghost=3;
   const pw=car.pw||{};PWR={lives:pw.lives||1,jumps:pw.jumps||0,nitro:pw.nitro||0,phase:pw.phase||0,smash:pw.smash||0,slowmo:0};MP.lives=PWR.lives;py=0;vy=0;nitroT=0;phaseT=0;slowT=0;
@@ -735,8 +750,9 @@ function update(dt){
   for(const tr of rTrees){const rz=tr.position.z-Z;tr.visible=!(icOn&&rz>-165&&rz<126)}
   // traffic
   setArea(Math.floor(Math.max(0,dist)/2000),true);const level=areaIdx+1;
-  const maxN=Math.min(20+level*4+t/6,46)|0;
-  if(traffic.length<maxN&&Math.random()<dt*6)spawn(-330-Math.random()*60,false);
+  if(IMP&&!impOn&&merged&&dist>150){impOn=true;popMsg('IMPOSSIBLE: here they come!');shake=.5}
+  const maxN=impOn?52:Math.min(20+level*4+t/6,46)|0;
+  if(traffic.length<maxN&&Math.random()<dt*(impOn?16:6))spawn(impOn?-200-Math.random()*150:-330-Math.random()*60,false);
   if(speed<32&&traffic.length<maxN+4&&Math.random()<dt*(t<15?2.6:1.4))spawn(38,true);
   if(icOn&&Z+LC.z<-200&&Z+LC.z>-400&&traffic.filter(o=>o.st==='enter').length<3&&Math.random()<dt*.9)spawnEnter();
   const ew=PW*Math.abs(Math.cos(yaw))+PL*Math.abs(Math.sin(yaw)),el=PL*Math.abs(Math.cos(yaw))+PW*Math.abs(Math.sin(yaw));
@@ -754,11 +770,16 @@ function update(dt){
       o.x=x;o.g.rotation.y=a;o.g.position.set(o.x,0,o.z);if(x>118)o.dead=1;continue}
     if(o.st==='flip'){o.ft+=dt;o.speed=Math.max(0,o.speed-22*dt);o.z+=(speed-o.speed)*dt;const k=Math.min(1,o.ft/.9);o.g.rotation.z=o.fs*Math.PI*k;o.g.position.set(o.x,Math.sin(k*Math.PI)*1.6+(k>=1?o.hgt*.55:0),o.z);
       const dx=Math.abs(o.x-px),dz=Math.abs(o.z);if(!ghost&&py<o.hgt-.2&&dx<(o.w+ew)/2-.25&&dz<(o.l+el)/2-.3){if(PWR.smash>0){PWR.smash--;o.dead=1;popMsg('Smashed!');continue}if(PWR.lives>1){PWR.lives--;ghost=2;shake=.8;speed*=.6;popMsg(`Life lost! ${PWR.lives} left`)}else{crash('Hit a flipped car!');return}}continue}
-    if(o.angry){o.at-=dt;o.x+=Math.sign(px-o.x)*Math.min(Math.abs(px-o.x),5.5*dt);o.x=Math.max(-EDGE,Math.min(EDGE,o.x));o.speed=o.z>0?speed+7:Math.max(0,speed-8);o.z+=(speed-o.speed)*dt;o.g.position.set(o.x,0,o.z);o.g.rotation.y=-Math.sign(px-o.x)*.06;
+    if(o.angry){o.at-=dt;
+      if(o.ap==='drop'){o.speed=speed-12;if(o.z>=16){o.ap='wait';o.wt=5;popMsg('The angry driver is behind you…')}}
+      else if(o.ap==='wait'){o.wt-=dt;o.speed=speed+(16-o.z)*.9;o.x+=Math.sign(px-o.x)*Math.min(Math.abs(px-o.x),3*dt);if(o.wt<=0){o.ap='chase';popMsg('Here he comes!')}}
+      else{o.speed=o.z>0?speed+3.5:speed-5;o.x+=Math.sign(px-o.x)*Math.min(Math.abs(px-o.x),4.5*dt)}
+      o.x=Math.max(-EDGE,Math.min(EDGE,o.x));o.z+=(speed-o.speed)*dt;o.g.position.set(o.x,0,o.z);o.g.rotation.y=o.ap==='drop'?0:-Math.sign(px-o.x)*.06;
       if(o.tag)o.tag.position.set(o.x,o.hgt+1.3,o.z);const dx=Math.abs(o.x-px),dz=Math.abs(o.z);
-      if(!ghost&&py<o.hgt-.25&&dx<(o.w+ew)/2-.25&&dz<(o.l+el)/2-.3){calmCar(o);o.g.rotation.y=0;if(PWR.smash>0){PWR.smash--;o.dead=1;popMsg('Smashed the angry driver!');continue}
+      if(!MP.started){const w=$('wv');w.hidden=false;w.style.color='#ff6b6b';w.textContent=o.ap==='drop'?'Angry driver dropping back':o.ap==='wait'?'Angry driver: '+Math.max(1,Math.ceil(o.wt))+'s':'Angry driver closing in! '+Math.max(0,Math.round(o.z-o.l/2-PL/2))+' m'}
+      if(o.ap==='chase'&&!ghost&&py<o.hgt-.25&&dx<(o.w+ew)/2-.25&&dz<(o.l+el)/2-.3){calmCar(o);o.g.rotation.y=0;if(PWR.smash>0){PWR.smash--;o.dead=1;popMsg('Smashed the angry driver!');continue}
         if(PWR.lives>1){PWR.lives--;ghost=2;shake=1;speed*=.6;endDrift(true);popMsg(`The angry driver hit you! ${PWR.lives} left`)}else{crash('The angry driver got you!');return}}
-      else if(o.at<=0){calmCar(o);o.g.rotation.y=0;popMsg('The angry driver gave up')}continue}
+      else if(o.at<=0||o.z>60){calmCar(o);o.g.rotation.y=0;popMsg('The angry driver gave up')}continue}
     o.cd-=dt;let ahead=null;for(const q of traffic)if(q!==o&&(q.st==='road'||q.st==='flip')&&!q.angry&&q.lane===o.lane&&q.z<o.z&&(!ahead||q.z>ahead.z))ahead=q;
     const gapA=ahead?o.z-ahead.z-(o.l+ahead.l)/2:1e9;
     o.speed=gapA<9?Math.min(o.base,ahead.speed):o.base;
@@ -769,6 +790,10 @@ function update(dt){
     if(o.wantExit&&icOn&&o.lane===3&&o.sig<=0&&rzx<-3&&rzx>-30){o.st='exit';o.lane=-1;const b=o.g.userData.bl;if(b)b[1].visible=true;continue}
     if(o.stuck>9&&o.z<-220){o.dead=1;continue}
     if(o.sig<=0&&o.cd<=0&&!o.big&&o.z<-30&&o.z>-200&&Math.random()<dt*.04*level){const opts=[o.lane-1,o.lane+1].filter(nl=>clearFor(o,nl));if(opts.length){o.nl=pick(opts);o.sig=.9;o.cd=5;o.mv=3.6}}
+    // impossible mode: cars ahead keep cutting into your lane
+    if(impOn&&o.sig<=0&&o.z<-14&&o.z>-95&&!(o.cut>0)){let pl=0;LANES.forEach((x,i)=>{if(Math.abs(x-px)<Math.abs(LANES[pl]-px))pl=i});
+      if(pl!==o.lane&&Math.abs(pl-o.lane)===1&&laneFree(pl,o.z,o.l,3)){o.nl=pl;o.sig=.35;o.mv=o.big?4:6.5;o.cut=2.5}}
+    if(o.cut>0){o.cut-=dt;if(impOn&&o.z<0&&Math.abs(o.x-px)<3)o.speed=Math.min(o.speed,Math.max(8,speed-3))}
     // overtake slower traffic ahead
     if(o.sig<=0&&o.cd<=0&&gapA<26&&ahead.speed<o.base-2&&o.z<-15&&o.z>-260){const opts=[o.lane-1,o.lane+1].filter(nl=>clearFor(o,nl));if(opts.length){o.nl=pick(opts);o.sig=o.big?1.2:.8;o.cd=4;o.mv=o.big?2.6:3.8}}
     // faster traffic behind the player goes around (or waits)
@@ -781,7 +806,7 @@ function update(dt){
     const dx=Math.abs(o.x-px),dz=Math.abs(o.z);
     if(!ghost&&py<o.hgt-.25&&dx<(o.w+ew)/2-.25&&dz<(o.l+el)/2-.3){if(PWR.smash>0){PWR.smash--;o.dead=1;shake=.6;speed*=.85;const c=o.big?30:20;missCoins+=c;score+=c*10;popMsg(`Smashed! +${c} coins · ${PWR.smash} left`);continue}else if(PWR.lives>1){PWR.lives--;ghost=2;shake=.8;speed*=.6;endDrift(true);const r=Math.random();if(r<.05){flipCar(o);popMsg(`Life lost! ${PWR.lives} left · The car flipped!`)}else if(r<.15){angerCar(o);popMsg(`Life lost! ${PWR.lives} left · That driver is angry!`)}else popMsg(`Life lost! ${PWR.lives} left`)}else{crash('Crashed!');return}}
     if(!o.passed&&o.z-o.l/2>el/2&&py>=o.hgt-.25&&dx<(o.w+ew)/2){o.passed=true;const c=o.big?30:15;missCoins+=c;score+=c*10;popMsg(`Jumped over +${c*10} · +${c} coins`)}
-    if(!o.passed&&o.z-o.l/2>el/2){o.passed=true;if(!ghost&&merged&&dx<(o.w+ew)/2+1.2&&speed>12){misses++;const c=(o.big?20:10)*((car.pw||{}).magnet?2:1);missCoins+=c;score+=c*10;popMsg(`Near miss +${c*10} · +${c} coins`)}}
+    if(!o.passed&&o.z-o.l/2>el/2){o.passed=true;if(!ghost&&merged&&dx<(o.w+ew)/2+1.2&&speed>12){misses++;const c=(o.big?20:10)*(!IMP&&(car.pw||{}).magnet?2:1);missCoins+=c;score+=c*10;popMsg(`Near miss +${c*10} · +${c} coins`)}}
   }
   traffic=traffic.filter(o=>{if(o.dead||(o.st==='road'&&(o.z>45||o.z<-470))||(o.st!=='road'&&o.z>45)){if(o.tag)calmCar(o);scene.remove(o.g);disposeG(o.g);return false}return true});
 }
