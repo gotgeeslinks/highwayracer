@@ -686,16 +686,23 @@ function updateMP(dt){
   wave.visible=gap<70;wave.position.z=-(wS-dist);
   $('vig').style.opacity=MP.out?0:Math.max(0,Math.min(.9,1-gap/120));
   $('wv').textContent=MP.out?'Spectating':gap<25?'WAVE! '+Math.max(0,gap|0)+' m':'Wave '+(gap|0)+' m behind';$('wv').style.color=gap<40?'#ff6b6b':'#7df9ff';
-  // shared traffic
+  // shared traffic: faster cars coming up behind any player swerve one lane over, pass, then move back
+  const plist=[];if(!MP.out)plist.push({x:px,s:dist,spd:speed,w:PW});
+  {const now=performance.now();for(const id of MP.roster){if(id===MP.id)continue;const p=MP.players[id];if(!p||!p.rt||!p.alive||now-p.rt>6000)continue;
+    plist.push({x:p.rx!==undefined?p.rx:p.x,s:p.s+p.spd*Math.min(.6,(now-p.rt)/1000),spd:p.spd,w:carById(p.car).w})}}
   const seen=new Set(),ew=PW*Math.abs(Math.cos(yaw))+PL*Math.abs(Math.sin(yaw)),el=PL*Math.abs(Math.cos(yaw))+PW*Math.abs(Math.sin(yaw));
   for(let L=0;L<4;L++){const base=LSP[L]*MP.t,k0=Math.floor((dist-70-base)/SLOT)-1,k1=Math.ceil((dist+400-base)/SLOT)+1;
     for(let k=k0;k<=k1;k++){const s0=k*SLOT;if(s0>-70&&s0<90)continue;const key=L+':'+k;if(MP.smashed.has(key))continue;const dv=slotVeh(L,k);if(!dv)continue;seen.add(key);
       let o=MP.pool.get(key);if(!o){o=makeVeh(dv.type);o.passed=false;o.x=LANES[L];o.wv=weaveOf(L,k,dv);o.wn=null;scene.add(o.g);MP.pool.set(key,o)}
-      const wx=weaveX(o,L,k,dv,MP.t);o.x=wx.x;const bl=o.g.userData.bl;if(bl){const on=wx.sig&&(clock*6|0)%2===0;bl[0].visible=on&&wx.sig<0;bl[1].visible=on&&wx.sig>0}
-      o.z=-(s0+dv.off+base-dist);o.g.position.set(o.x,0,o.z);o.g.rotation.y=(o.wv&&o.x!==LANES[L]&&o.x!==LANES[o.wv.L2])?-.08*wx.sig:0;
+      const wx=weaveX(o,L,k,dv,MP.t),vs=s0+dv.off+base;let tgt=0;
+      for(const pl of plist){const rel=pl.s-vs;if(LSP[L]>pl.spd+1&&rel>-o.l&&rel<38&&Math.abs(wx.x-pl.x)<(o.w+pl.w)/2+.9){
+        let side=Math.sign(wx.x-pl.x)||1;if(Math.abs(pl.x+side*5)>7.6)side=-side;tgt=pl.x+side*5-wx.x;break}}
+      o.off=(o.off||0)+(tgt-(o.off||0))*Math.min(1,dt*2.6);o.x=wx.x+o.off;o.fast=LSP[L];const bl=o.g.userData.bl;if(bl){const on=wx.sig&&(clock*6|0)%2===0;bl[0].visible=on&&wx.sig<0;bl[1].visible=on&&wx.sig>0}
+      o.z=-(s0+dv.off+base-dist);o.g.position.set(o.x,0,o.z);o.g.rotation.y=Math.abs(tgt-o.off)>.3?-.07*Math.sign(tgt-o.off):(o.wv&&o.x!==LANES[L]&&o.x!==LANES[o.wv.L2])?-.08*wx.sig:0;
+      if(bl&&Math.abs(tgt-o.off)>.3&&!wx.sig){const on=(clock*6|0)%2===0;bl[0].visible=on&&tgt-o.off<0;bl[1].visible=on&&tgt-o.off>0}
       if(o.g.userData.flash){const on=(clock*6|0)%2===0;o.g.userData.flash[0].visible=on;o.g.userData.flash[1].visible=!on}if(o.g.userData.spin)o.g.userData.spin.rotation.z+=dt*1.5;
       if(MP.out)continue;const dx=Math.abs(o.x-px),dz=Math.abs(o.z);
-      if(!ghost&&py<o.hgt-.25&&dx<(o.w+ew)/2-.25&&dz<(o.l+el)/2-.3){
+      if(!ghost&&py<o.hgt-.25&&dx<(o.w+ew)/2-.25&&dz<(o.l+el)/2-.3&&!(o.z>0&&LSP[L]>speed)){
         if(PWR.smash>0){PWR.smash--;MP.smashed.add(key);scene.remove(o.g);disposeG(o.g);MP.pool.delete(key);seen.delete(key);missCoins+=20;shake=.6;speed*=.85;popMsg('Smashed!');continue}
         if(MP.lives>1){MP.lives--;PWR.lives=MP.lives;ghost=2;speed*=.5;shake=.9;MP.pushV=Math.sign(px-o.x||1)*6;popMsg(`Crash! ${MP.lives} ${MP.lives>1?'lives':'life'} left`)}else{mpOut('You crashed!');break}}
       if(!o.passed&&o.z-o.l/2>el/2){o.passed=true;if(!ghost&&dx<(o.w+ew)/2+1.2&&speed>12){misses++;const c=(o.big?20:10)*((car.pw||{}).magnet?2:1);missCoins+=c;popMsg(`Near miss +${c} coins`)}}}}
