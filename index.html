@@ -244,6 +244,9 @@ function showWho(){ov.hidden=false;ov.className='mid';ov.innerHTML=`<div class="
       const k=String(user).toLowerCase();delete accts[k];ls.set('hr_accounts',accts);ls.set('hr_last','');clearTimeout(pushT);pushT=null;user=null;sessPin=null;cloud=false;save=fresh();POPQ=[];login('')}
     catch(e){$('whodel').disabled=false;$('whomsg').textContent='Could not delete right now. Try again.'}};
   $('whoin').focus()}
+const HEHE_AT=Date.parse('2026-12-14T07:45:00-05:00');
+function heheDue(){return user&&String(user).toLowerCase()==='hehe'&&!save.seenHehe&&Date.now()>=HEHE_AT}
+function showHehe(){ov.hidden=false;ov.className='mid';ov.innerHTML=`<div class="card" style="text-align:center"><h2 style="font-size:30px;margin:10px 0 18px">share with your bcc goons</h2><div class="btns"><button class="go" id="heheok">OK</button></div></div>`;$('heheok').onclick=()=>{save.seenHehe=true;store();nextPop()};$('heheok').focus()}
 function showFick(){ov.hidden=false;ov.className='mid';ov.innerHTML=`<div class="card" style="text-align:center"><h2 style="font-size:34px;margin:10px 0 18px">heeyyyy fickle &lt;3</h2><div class="btns"><button class="go" id="fickok">OK</button></div></div>`;$('fickok').onclick=()=>{save.seenFick=true;store();nextPop()};$('fickok').focus()}
 function nextPop(){const f=POPQ.shift();if(f)f();else menu()}
 function showGift(){ov.hidden=false;ov.className='mid';ov.innerHTML=`<div class="card gift"><h2>Sorry!</h2><p class="gbig">An update reset everyone's progress.</p><p>Here's <span class="coin">5,000</span> coins to make up for it.</p><p>Old records are gone.</p><div class="btns"><button class="go" id="giftok">Thanks!</button></div></div>`;
@@ -529,7 +532,7 @@ function cosHTML(c){const saved=((save.cos||{}).car||{})[c.id]||{},lk=looks(c.id
     act=`<div class="cosact"><span>Previewing <b>${it[0]} ${COSN[pv.k].toLowerCase()}</b> on the ${c.name}</span>${on?'<button class="go" disabled>Equipped</button>':has?'<button class="go" id="cosuse">Use this</button>':`<button class="go" id="cosbuy"${save.coins<it[2]?' disabled':''}>Buy · ${coinTag(it[2])}</button>`}<button class="alt" id="cosx">Cancel</button></div>`}
   return`<div class="cos"><div class="mish"><b>Customize</b><small>Bought for this car only</small></div>${act}${Object.keys(COS).map(k=>`<div class="cosr"><span>${COSN[k]}</span><div class="sw">${COS[k].map(([n,hx,pr])=>{const has=cosHas(c.id,k,hx),on=(lk[k]||0)===hx;
   return`<button class="swb${on?' on':''}${has?'':' lock'}" data-cos="${k}:${hx}" title="${n}${has?'':' · '+pr+' coins'}" aria-label="${n}${has?' (owned)':' for '+pr+' coins'}" style="background:${hx?hex(hx):'repeating-linear-gradient(45deg,#666 0 4px,#333 4px 8px)'}">${has?'':'<i>'+pr+'</i>'}</button>`}).join('')}</div></div>`).join('')}</div>`}
-function menu(){if($('newsbtn'))$('newsbtn').hidden=false;if(tab!=='garage'||(cosPrev&&cosPrev.car!==view))cosPrev=null;setArea(0,false);mode='menu';ov.hidden=false;clearTraffic();showHud(false);ov.className='sidewrap';lot.visible=false;lotOn=false;ic.visible=false;icOn=false;for(const r of rTrees)r.visible=true;for(const r of rightSide)r.visible=true;
+function menu(){if(heheDue()&&ov.className!=='mid'){showHehe();return}if($('newsbtn'))$('newsbtn').hidden=false;if(tab!=='garage'||(cosPrev&&cosPrev.car!==view))cosPrev=null;setArea(0,false);mode='menu';ov.hidden=false;clearTraffic();showHud(false);ov.className='sidewrap';lot.visible=false;lotOn=false;ic.visible=false;icOn=false;for(const r of rTrees)r.visible=true;for(const r of rightSide)r.visible=true;
   const show=tab==='garage'?carById(view):tab==='mp'&&MP.link?carById(MP.carId||save.sel):carById(save.sel);setModel(show);P.position.set(0,0,0);P.rotation.set(0,0,0);px=0;tailMat.color.setHex(0x991515);
   let pane='';
   if(tab==='play'){car=carById(save.sel);pane=`<div class="hero"><h2>${car.name}</h2><p>${save.set.phys==='real'?'Realistic':'Arcade'} driving · start in the parking lot</p></div>
@@ -1413,6 +1416,8 @@ function update(dt){
     if(o.angry){o.at-=dt;
       if(o.ap==='drop'){o.speed=speed-12;if(o.z>=16){o.ap='wait';o.wt=o.cop?2:5;popMsg(o.cop?'The police are on your tail!':'The angry driver is behind you…')}}
       else if(o.ap==='wait'){o.wt-=dt;o.speed=speed+(16-o.z)*.9;o.x+=Math.sign(px-o.x)*Math.min(Math.abs(px-o.x),3*dt);if(o.wt<=0){o.ap='chase';popMsg(o.cop?'Lose the cops! Survive '+Math.ceil(o.at)+' s':'Here he comes!')}}
+      else if(o.cop){// police: sit right on your tail. They only catch you if you slow down a lot or crash (their speed lags behind yours)
+        if(o.cv==null)o.cv=speed;o.cv+=(speed-o.cv)*Math.min(1,dt*.8);o.speed=Math.max(0,Math.min(o.cv+6,o.cv+(o.z-9)*1.2));o.x+=Math.sign(px-o.x)*Math.min(Math.abs(px-o.x),4.5*dt)}
       else{o.speed=o.z>0?speed+3.5:speed-5;o.x+=Math.sign(px-o.x)*Math.min(Math.abs(px-o.x),4.5*dt)}
       o.x=Math.max(-EDGE,Math.min(EDGE,o.x));o.z+=(speed-o.speed)*dt;o.g.position.set(o.x,0,o.z);o.g.rotation.y=o.ap==='drop'?0:-Math.sign(px-o.x)*.06;
       if(o.tag)o.tag.position.set(o.x,o.hgt+1.3,o.z);const dx=Math.abs(o.x-px),dz=Math.abs(o.z);
