@@ -216,7 +216,7 @@ function powerText(c){const p=c.pw||{},a=[];if(p.lives)a.push(`${p.lives} lives`
 const ALL_RELEASED=()=>CARS.filter(c=>!c.unrel).map(c=>c.id);
 const silM=new THREE.MeshLambertMaterial({color:0x07070a});
 // secret codes are stored only as fingerprints
-const COMBO='x6yykr',codeHash=t=>{let x=5381;for(const c of 'hr-code|'+t)x=((x*33)^c.charCodeAt(0))>>>0;return x.toString(36)};
+const COMBO='8fi36k',codeHash=t=>{let x=5381;for(const c of 'hr-code|'+t)x=((x*33)^c.charCodeAt(0))>>>0;return x.toString(36)};
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 const DEF={phys:'real',unit:'kmh',cam:'chase',assist:'on'};
 // ---------- LEADERBOARD: paste your Supabase Project URL and publishable key here ----------
