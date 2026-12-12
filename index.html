@@ -48,6 +48,7 @@ canvas{position:absolute;inset:0;display:block}
 <div id="pop"></div>
 <style>
 #ov{position:absolute;inset:0;display:flex;z-index:5}
+#newsbtn{position:fixed;top:16px;right:16px;z-index:20;min-height:48px;padding:10px 20px;font:700 17px Barlow,system-ui,sans-serif;border:0;border-radius:14px;background:#ffb703;color:#16161d;box-shadow:0 4px 16px rgba(0,0,0,.45);cursor:pointer}#newsbtn:hover{background:#ffc933}#newsbtn[hidden]{display:none}
 #ov.mid{align-items:center;justify-content:center;background:#0b1020aa;padding:16px}
 .side{width:340px;height:100%;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);box-shadow:12px 0 40px #0006;display:flex;flex-direction:column}
 @media (max-width:700px){#ov.sidewrap{align-items:flex-end}.side{width:100%;height:auto;max-height:62%;border-right:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0}}
@@ -144,7 +145,7 @@ button.link{background:none;border:0;color:var(--mute);text-decoration:underline
 .brk{display:grid;grid-template-columns:1fr auto;gap:5px 16px;text-align:left;max-width:300px;margin:14px auto;font-size:15px}
 .brk b{text-align:right;color:var(--gold);white-space:nowrap}
 </style>
-<div id="ov"></div>
+<button id="newsbtn" hidden aria-label="News: see all update popups">📰 News</button><div id="ov"></div>
 <style>
 #tc{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:none;justify-content:space-between;align-items:flex-end;padding:0 12px;gap:8px;z-index:3}
 @media (pointer:coarse){#tc.on{display:flex}}
@@ -230,7 +231,12 @@ let sessPin=null,cloud=false,pushT=0;
 const SORRY_FOR=['beckett_so_cute2','max','itseli','peter','agent0','nathan456','joe'];
 function applyGift(){if(NO_SORRY||save.gift5k||!user||!SORRY_FOR.includes(user.toLowerCase()))return false;save.gift5k=true;save.coins+=5000;return true}
 // login popups run in order: Rush 2.0, Bike Update, then the sorry message
-let POPQ=[];function nextPop(){const f=POPQ.shift();if(f)f();else menu()}
+let POPQ=[];// ================= NEWS: button on the right to see every update popup again (released updates only) =================
+const NEWS_LIST=()=>[[true,'Rush 2.0',showRush],[BIKE_LIVE,'Bike Update',()=>showBike()]].filter(n=>n[0]).reverse();
+document.getElementById('newsbtn').onclick=()=>showNews();
+function showNews(){$('newsbtn').hidden=true;ov.hidden=false;ov.className='mid';ov.innerHTML=`<div class="card"><h2>📰 News</h2><p>Every update so far. Tap one to see it again.</p><div class="list" style="margin:10px 0">${NEWS_LIST().map(([,n],i)=>`<button class="alt" data-news="${i}" style="width:100%;margin:4px 0;text-align:left">${i===0?'🆕 ':''}${n}</button>`).join('')}</div><div class="btns"><button class="go" id="newsx">Close</button></div></div>`;
+  for(const b of ov.querySelectorAll('[data-news]'))b.onclick=()=>{const f=NEWS_LIST()[+b.dataset.news][2];POPQ=[showNews];f()};$('newsx').onclick=()=>{POPQ=[];menu()};$('newsx').focus()}
+function nextPop(){const f=POPQ.shift();if(f)f();else menu()}
 function showGift(){ov.hidden=false;ov.className='mid';ov.innerHTML=`<div class="card gift"><h2>Sorry!</h2><p class="gbig">An update reset everyone's progress.</p><p>Here's <span class="coin">5,000</span> coins to make up for it.</p><p>Old records are gone.</p><div class="btns"><button class="go" id="giftok">Thanks!</button></div></div>`;
   $('giftok').onclick=nextPop;$('giftok').focus()}
 // Rush 2.0 announcement, shown once per account (after the sorry message if they haven't seen it)
@@ -502,7 +508,7 @@ function popMsg(s){const p=$('pop');p.textContent=s;p.classList.remove('on');voi
 function hud(){{const a=[];if(IMP)a.push(impOn?'IMPOSSIBLE MODE':'Impossible mode starts at 150 m');else{if((car.pw||{}).lives)a.push('Lives '+PWR.lives);if(PWR.jumps||(car.pw||{}).jumps)a.push('Jumps '+PWR.jumps+' (E)');if((car.pw||{}).nitro)a.push((nitroT>0?'NITRO! ':'Nitro ')+PWR.nitro+' (Q)');if((car.pw||{}).phase)a.push('Ghost '+PWR.phase+' (F)');if((car.pw||{}).smash)a.push('Smash '+PWR.smash);if((car.pw||{}).slowmo)a.push((slowT>0?'SLOW-MO! ':'Slow-mo ')+PWR.slowmo+' (R)')}$('pwr').textContent=MP.started&&MP.kind==='race'?'':a.join(' · ')}$('sc').textContent=Math.floor(score).toLocaleString();$('spd').textContent=Math.round(spU(speed));$('nm').textContent=misses;$('cr').textContent=runCoins();
   const real=save.set.phys==='real';$('gear').hidden=!real;if(real){$('gr').textContent=shiftT>0?'–':gear+1;$('rpm').style.width=Math.min(100,rpm/7500*100)+'%'}
   $('gearL').textContent=!merged?(speed<1?'Hold W to pull out':'Merge onto the highway'):keys.H?'Handbrake':keys.D?'Braking':''}
-function showHud(on){if(!on)extrasOff();if(!on)$('dmgL').hidden=true;$('wv').hidden=!(on&&MP.started);for(const id of['hl','hr'])$(id).hidden=!on;$('tc').classList.toggle('on',on);if(!on)$('dr').hidden=true;$('unitL').textContent=unitName()}
+function showHud(on){if(on&&$('newsbtn'))$('newsbtn').hidden=true;if(!on)extrasOff();if(!on)$('dmgL').hidden=true;$('wv').hidden=!(on&&MP.started);for(const id of['hl','hr'])$(id).hidden=!on;$('tc').classList.toggle('on',on);if(!on)$('dr').hidden=true;$('unitL').textContent=unitName()}
 
 // ---------- menus ----------
 const coinTag=n=>`<span class="coin">${n.toLocaleString()}</span>`;
@@ -514,7 +520,7 @@ function cosHTML(c){const saved=((save.cos||{}).car||{})[c.id]||{},lk=looks(c.id
     act=`<div class="cosact"><span>Previewing <b>${it[0]} ${COSN[pv.k].toLowerCase()}</b> on the ${c.name}</span>${on?'<button class="go" disabled>Equipped</button>':has?'<button class="go" id="cosuse">Use this</button>':`<button class="go" id="cosbuy"${save.coins<it[2]?' disabled':''}>Buy · ${coinTag(it[2])}</button>`}<button class="alt" id="cosx">Cancel</button></div>`}
   return`<div class="cos"><div class="mish"><b>Customize</b><small>Bought for this car only</small></div>${act}${Object.keys(COS).map(k=>`<div class="cosr"><span>${COSN[k]}</span><div class="sw">${COS[k].map(([n,hx,pr])=>{const has=cosHas(c.id,k,hx),on=(lk[k]||0)===hx;
   return`<button class="swb${on?' on':''}${has?'':' lock'}" data-cos="${k}:${hx}" title="${n}${has?'':' · '+pr+' coins'}" aria-label="${n}${has?' (owned)':' for '+pr+' coins'}" style="background:${hx?hex(hx):'repeating-linear-gradient(45deg,#666 0 4px,#333 4px 8px)'}">${has?'':'<i>'+pr+'</i>'}</button>`}).join('')}</div></div>`).join('')}</div>`}
-function menu(){if(tab!=='garage'||(cosPrev&&cosPrev.car!==view))cosPrev=null;setArea(0,false);mode='menu';ov.hidden=false;clearTraffic();showHud(false);ov.className='sidewrap';lot.visible=false;lotOn=false;ic.visible=false;icOn=false;for(const r of rTrees)r.visible=true;for(const r of rightSide)r.visible=true;
+function menu(){if($('newsbtn'))$('newsbtn').hidden=false;if(tab!=='garage'||(cosPrev&&cosPrev.car!==view))cosPrev=null;setArea(0,false);mode='menu';ov.hidden=false;clearTraffic();showHud(false);ov.className='sidewrap';lot.visible=false;lotOn=false;ic.visible=false;icOn=false;for(const r of rTrees)r.visible=true;for(const r of rightSide)r.visible=true;
   const show=tab==='garage'?carById(view):tab==='mp'&&MP.link?carById(MP.carId||save.sel):carById(save.sel);setModel(show);P.position.set(0,0,0);P.rotation.set(0,0,0);px=0;tailMat.color.setHex(0x991515);
   let pane='';
   if(tab==='play'){car=carById(save.sel);pane=`<div class="hero"><h2>${car.name}</h2><p>${save.set.phys==='real'?'Realistic':'Arcade'} driving · start in the parking lot</p></div>
