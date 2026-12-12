@@ -505,7 +505,7 @@ function spawnEnter(){const v=makeVeh(pick(['car','suv','taxi','van','pickup','s
   v.st='enter';v.s=0;v.lane=-1;v.sig=0;v.cd=2;v.passed=true;v.base=v.base;v.speed=13;v.mv=3;v.stuck=0;v.wantExit=false;
   const [x,lz,a]=onPath(0);v.x=v.tx=x;v.z=ic.position.z+lz;v.g.position.set(x,0,v.z);v.g.rotation.y=a;scene.add(v.g);traffic.push(v)}
 function popMsg(s){const p=$('pop');p.textContent=s;p.classList.remove('on');void p.offsetWidth;p.classList.add('on')}
-function hud(){{const a=[];if(IMP)a.push(impOn?'IMPOSSIBLE MODE':'Impossible mode starts at 150 m');else{if((car.pw||{}).lives)a.push('Lives '+PWR.lives);if(PWR.jumps||(car.pw||{}).jumps)a.push('Jumps '+PWR.jumps+' (E)');if((car.pw||{}).nitro)a.push((nitroT>0?'NITRO! ':'Nitro ')+PWR.nitro+' (Q)');if((car.pw||{}).phase)a.push('Ghost '+PWR.phase+' (F)');if((car.pw||{}).smash)a.push('Smash '+PWR.smash);if((car.pw||{}).slowmo)a.push((slowT>0?'SLOW-MO! ':'Slow-mo ')+PWR.slowmo+' (R)')}$('pwr').textContent=MP.started&&MP.kind==='race'?'':a.join(' · ')}$('sc').textContent=Math.floor(score).toLocaleString();$('spd').textContent=Math.round(spU(speed));$('nm').textContent=misses;$('cr').textContent=runCoins();
+function hud(){{const a=[];if(IMP)a.push(impOn?'IMPOSSIBLE MODE':'Impossible mode starts at 150 m');else{if((car.pw||{}).lives)a.push('Lives '+PWR.lives);if(PWR.jumps||(car.pw||{}).jumps)a.push('Jumps '+PWR.jumps+' (E)');if((car.pw||{}).nitro)a.push((nitroT>0?'NITRO! ':'Nitro ')+PWR.nitro+' (Q)');if((car.pw||{}).phase)a.push('Ghost '+PWR.phase+' (F)');if((car.pw||{}).smash)a.push('Smash '+PWR.smash);if((car.pw||{}).slowmo)a.push((slowT>0?'SLOW-MO! ':'Slow-mo ')+PWR.slowmo+' (R)')}$('pwr').textContent=TR.on||MP.started&&MP.kind==='race'?'':a.join(' · ')}$('sc').textContent=Math.floor(score).toLocaleString();$('spd').textContent=Math.round(spU(speed));$('nm').textContent=misses;$('cr').textContent=runCoins();
   const real=save.set.phys==='real';$('gear').hidden=!real;if(real){$('gr').textContent=shiftT>0?'–':gear+1;$('rpm').style.width=Math.min(100,rpm/7500*100)+'%'}
   $('gearL').textContent=!merged?(speed<1?'Hold W to pull out':'Merge onto the highway'):keys.H?'Handbrake':keys.D?'Braking':''}
 function showHud(on){if(on&&$('newsbtn'))$('newsbtn').hidden=true;if(!on)extrasOff();if(!on)$('dmgL').hidden=true;$('wv').hidden=!(on&&MP.started);for(const id of['hl','hr'])$(id).hidden=!on;$('tc').classList.toggle('on',on);if(!on)$('dr').hidden=true;$('unitL').textContent=unitName()}
@@ -680,7 +680,7 @@ function over(){const nb=!IMP&&score>save.best,dc=Math.floor(dist/100),c=bank();
   $('again').onclick=()=>start(IMP);$('hm').onclick=()=>{tab='play';menu()};$('again').focus()}
 
 // ---------- driving ----------
-function usePower(k){if(mode!=='play'||dead||!merged)return;
+function usePower(k){if(mode!=='play'||dead||!merged||TR.on)return;
   if(k==='jump'&&PWR.jumps>0&&py===0){PWR.jumps--;vy=14;popMsg('Jump!')}
   else if(k==='nitro'&&PWR.nitro>0&&nitroT<=0){PWR.nitro--;nitroT=3;popMsg('Nitro!')}
   else if(k==='slowmo'&&PWR.slowmo>0&&slowT<=0&&!MP.started){PWR.slowmo--;slowT=4;popMsg('Slow-mo!')}
@@ -1027,7 +1027,7 @@ function drawMini(){const c=mini.getContext('2d'),[x0,x1,z0,z1]=TR.box,sc=130/Ma
 function highwayVisible(v){road.visible=grass.visible=v;for(const p of props)p.visible=v;lot.visible=false;ic.visible=false;wave.visible=false;finishG.visible=false}
 function startTrack(type,id){const c=carById(save.sel);if(wrecked(carDmg(c.id))){tab='race';menu();return}
   if(MP.link&&MP.ready){MP.ready=false;mpSend({t:'p',...mpMe()})}
-  const t=trackById(id);TR.track=t;TR.type=type;clearTraffic();highwayVisible(false);setArea(t.theme,false);
+  const t=trackById(id);TR.track=t;TR.type=type;clearTraffic();if(!MP.started){for(const o of MP.pool.values()){scene.remove(o.g);disposeG(o.g)}MP.pool.clear();for(const p of Object.values(MP.players))mpDropMesh(p);wave.visible=false}highwayVisible(false);setArea(t.theme,false);
   if(TR.group){scene.remove(TR.group);disposeG(TR.group)}TR.group=buildTrack(t);scene.add(TR.group);
   rBase=raceTune(c);rDmg=carDmg(c.id);car=rBase;eng=engine(rBase);setModel(c);applyRaceDmg();
   speed=0;gear=0;shiftT=0;steerA=0;slip=0;yaw=0;head=0;vx=0;ghost=0;py=0;vy=0;drift=0;dist=0;score=0;missCoins=0;driftCoins=0;popped=false;
