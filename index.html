@@ -1297,21 +1297,24 @@ function startTrack(type,id,carId){const c=carById(carId||save.sel);if(wrecked(c
 function trackCleanup(){mpTrackClear();TR.on=false;P.rotation.order='XYZ';$('sun').style.display='';sun3.visible=false;for(const b of TR.bots){scene.remove(b.g);disposeG(b.g);scene.remove(b.tag);b.tag.material.map.dispose();b.tag.material.dispose()}TR.bots=[];
   if(TR.group){scene.remove(TR.group);disposeG(TR.group);TR.group=null}mini.hidden=true;highwayVisible(true);rDmgG=0;rPull=0;$('dmgL').hidden=true;$('wv').hidden=true;P.position.set(0,0,0);P.rotation.set(0,0,0)}
 function trackTotal(){const s=(TR.prevS%TR.L+TR.L)%TR.L;return TR.lap===0?s-TR.L:(TR.lap-1)*TR.L+s}
+const TGRIP=(c,v)=>9.8*(1+c.hand*.012)*(c.gx||1)*(1+((c.sx||1)-1)*.3)*(1+v*v/9000);
+let thr=0,brk=0;
 function trackPhys(dt,grassF){const steer=(keys.R?1:0)-(keys.L?1:0),hb=keys.H&&speed>8;
   if(save.set.phys==='real'){const gs=eng.gears;if(shiftT>0)shiftT-=dt;if(gear<5&&speed>gs[gear]*.97&&shiftT<=0&&keys.U){gear++;shiftT=.28}else if(gear>0&&speed<gs[gear-1]*.62)gear--;
     const frac=Math.min(1,speed/gs[gear]);rpm=900+frac*6600;let a=-((eng.cda*.6*speed*speed)/eng.m+.12);
-    if(keys.U&&shiftT<=0&&!hb){const tq=.75+.3*Math.sin(Math.PI*Math.min(1,frac*1.1));a+=Math.min(car.trac*grassF,eng.P*tq/(eng.m*Math.max(speed,2.5)))}else if(!keys.U)a-=.35+speed*.01;
-    if(keys.D)a-=9;if(hb)a-=4.5;speed=Math.max(0,speed+a*dt)}
+    thr+=((keys.U&&shiftT<=0&&!hb?1:0)-thr)*Math.min(1,dt*(keys.U?5:9));brk+=((keys.D?1:0)-brk)*Math.min(1,dt*(keys.D?7:12));
+    const tq=.75+.3*Math.sin(Math.PI*Math.min(1,frac*1.1));if(thr>.02)a+=thr*Math.min(car.trac*grassF,eng.P*tq/(eng.m*Math.max(speed,2.5)));else a-=.35+speed*.01;
+    if(brk>.02&&speed>.2)a-=brk*Math.min(11.5,TGRIP(car,speed)*.92)*grassF*(1-.35*rDmgG);if(hb)a-=4.5;speed=Math.max(0,speed+a*dt)}
   else{const top=car.top/3.6;if(hb&&speed>2)speed-=11*dt;else if(keys.D)speed-=20*dt;else if(keys.U)speed+=car.acc*grassF*(1-.55*speed/top)*dt;else speed-=(2.5+speed*.02)*dt;speed=Math.max(0,Math.min(top,speed))}
   if(grassF<1)speed=Math.max(0,speed-(2+speed*.09)*dt);
-  const sx=car.sx||1;steerA+=(steer-steerA)*Math.min(1,dt*(steer?10:11)*sx);
+  const sx=car.sx||1,realP=save.set.phys==='real';steerA+=(steer-steerA)*Math.min(1,dt*(realP?(steer?6.5:8):(steer?10:11))*sx);
   // race cars: more grip and downforce, so they corner harder the faster they go
-  const v=Math.max(speed,.5),wheel=steerA*.75*sx/(1+speed/(save.set.phys==='real'?22:28)),grip=(8+car.hand*.25)*(car.gx||1)*(1-.35*rDmgG)*grassF*(save.set.phys==='real'?2.1:2.4)*(1+speed/90);
+  const v=Math.max(speed,.5),wheel=steerA*(realP?.62:.75)*sx/(1+speed/(realP?16:28)),grip=realP?TGRIP(car,speed)*(1-.35*rDmgG)*grassF*Math.sqrt(Math.max(.25,1-.75*Math.max(brk,thr*Math.min(1,car.trac/12))**2)):(8+car.hand*.25)*(car.gx||1)*(1-.35*rDmgG)*grassF*2.4*(1+speed/90);
   let yr=v*Math.tan(wheel)/2.7;yr=Math.max(-grip/v,Math.min(grip/v,yr));if(speed<.3)yr=0;
   const power=!hb&&Math.abs(steerA)>.5&&speed>20&&keys.U;
   if(hb){yr*=1.9;slip+=((steer?steer*.72:slip*.92)-slip)*Math.min(1,dt*3)}else if(power){yr*=1.15;slip+=(steerA*.28-slip)*Math.min(1,dt*2)}else slip+=(0-slip)*Math.min(1,dt*2.2);
   TR.h+=yr*dt+(speed>3?rPull*.05*dt:0);
-  const follow=(hb?1:power?3.2:10)*grassF;let dh=TR.h-TR.vh;dh=Math.atan2(Math.sin(dh),Math.cos(dh));TR.vh+=dh*Math.min(1,dt*follow);
+  const follow=(hb?1:power?3.2:realP?Math.max(4,9-speed/12):10)*grassF;let dh=TR.h-TR.vh;dh=Math.atan2(Math.sin(dh),Math.cos(dh));TR.vh+=dh*Math.min(1,dt*follow);
   return{hb,steer}}
 function updateTrack(dt){
   if(TR.rcd>0){const pc=Math.ceil(TR.rcd);TR.rcd-=dt;if(Math.ceil(TR.rcd)!==pc)sfx(TR.rcd>0?'beep':'go');$('dr').hidden=false;$('dr').textContent=TR.rcd>0?String(Math.ceil(TR.rcd)):'';if(TR.rcd<=0){$('dr').hidden=true;popMsg('GO!')}}
@@ -1352,8 +1355,8 @@ function updateTrack(dt){
     const mw=gap<-30?1+Math.min(.14,(-gap-30)/300):gap>10?1-Math.min(.07,(gap-10)/350):1;b.mood=(b.mood||1)+(mw-(b.mood||1))*Math.min(1,dt*.8);const sk=b.skill*b.mood;
     if(b.tag.material.color){const lk=b.mood>1.04;if(lk!==b.lk){b.lk=lk;b.tag.material.color.set(lk?0xff5d5d:0xffffff)}}
     // AI drives a racing line: full grip (same as yours), late braking, looks far ahead
-    const alat=(8+b.car.hand*.25)*(b.car.gx||1)*(1+((b.car.sx||1)-1)*.5)*(arc?2.4:2.1)*1.1*sk,top=b.car.top/3.6*(1+(sk-1)*.6),brk=arc?20:11;let tgt=top;
-    const si=Math.floor((((b.s%TR.L)+TR.L)%TR.L)/TR.L*TR.N);for(let j=0;j<110;j+=2){const Rr=TR.vmax[(si+j)%TR.N]**2,q=Rr*alat/90,v=(q+Math.sqrt(q*q+4*Rr*alat))/2,dd=j*TR.L/TR.N;tgt=Math.min(tgt,Math.sqrt(v*v+2*brk*dd))}
+    const alat=arc?(8+b.car.hand*.25)*(b.car.gx||1)*(1+((b.car.sx||1)-1)*.5)*2.4*1.1*sk:TGRIP(b.car,0)*sk*.97,top=b.car.top/3.6*(1+(sk-1)*.6),brk=arc?20:10;let tgt=top;
+    const si=Math.floor((((b.s%TR.L)+TR.L)%TR.L)/TR.L*TR.N);for(let j=0;j<110;j+=2){const Rr=TR.vmax[(si+j)%TR.N]**2,q=Rr*alat/90,v=arc?(q+Math.sqrt(q*q+4*Rr*alat))/2:Math.sqrt(Rr*alat/Math.max(.05,1-Rr*alat/9000)),dd=j*TR.L/TR.N;tgt=Math.min(tgt,Math.sqrt(v*v+2*brk*dd))}
     if(TR.rcd>0)tgt=0;
     const be=b.eng||(b.eng=engine(b.car)),bacc=(save.set.phys==='real'?(Math.min(b.car.trac,be.P*.9/(b.car.kg*Math.max(b.spd,2.5)))*.9-(be.cda*.6*b.spd*b.spd)/b.car.kg-.12):b.car.acc*(1-.55*b.spd/top))*sk;b.spd+=Math.max(-brk*1.1,Math.min(bacc,(tgt-b.spd)*3))*dt;b.spd=Math.max(0,b.spd);b.s+=b.spd*dt;
     // keep clear of the player
