@@ -1197,6 +1197,56 @@ function planFeatures(t,pre=[]){const N=TR.N,R=TR.vmax.map(v=>v*v),used=pre.flat
   const pick=(half,need,cnt,type)=>{const sc=[];for(let c=0;c<N;c+=3){let m=1e9;for(let j=-half;j<=half;j+=2)m=Math.min(m,R[((c+j)%N+N)%N]);sc.push([m,c])}sc.sort((a,b)=>b[0]-a[0]);
     for(const lim of(type==='jump'?[need,need*.5,80,60]:[need,need/2,0]))for(const [m,c] of sc){if(feats.filter(f=>f.type===type).length>=cnt)break;if(m<lim)break;if(!okSpot(c,half))continue;used.push([c,half]);feats.push({type,c})}};
   pick(22,400,t.jumps||0,'jump');pick(60,60,t.bridges===undefined?1:t.bridges,'bridge');pick(28,3600,t.tunnels||0,'tunnel');return feats}
+
+// ---- race-day dressing: ad boards, corner grandstands with crowds, braking boards, light towers, flags, pit garages, a blimp and far-off mountains ----
+const ADT={};
+function adTex(i){if(ADT[i])return ADT[i];const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');
+  const ads=[['HIGHWAY RUSH','#e63946','#fff'],['NITRO BOOST','#111','#ffd60a'],['PHANTOM X','#0a0a12','#00f5ff'],['INFERNO','#ff4d00','#fff'],['RUSH TIRES','#1d3557','#f1faee'],['TURBO FUEL','#2a9d8f','#fff'],['GO FAST','#ffd60a','#111'],['APEX OIL','#8338ec','#fff']],[t,bg,fg]=ads[i%ads.length];
+  x.fillStyle=bg;x.fillRect(0,0,512,96);x.fillStyle=fg;x.fillRect(0,0,512,6);x.fillRect(0,90,512,6);x.font='900 58px Barlow,Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,256,50,490);
+  const tx=new THREE.CanvasTexture(c);tx.anisotropy=4;return ADT[i]=new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide})}
+function brakeTex(n){const k='b'+n;if(ADT[k])return ADT[k];const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);x.fillStyle='#d00000';x.fillRect(8,8,112,112);x.fillStyle='#fff';x.fillRect(16,16,96,96);
+  x.fillStyle='#111';x.font='900 56px Barlow,Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(n),64,68);const tx=new THREE.CanvasTexture(c);return ADT[k]=new THREE.MeshBasicMaterial({map:tx})}
+function decorateTrack(G,feats,th){const N=TR.N,deco=new THREE.Group(),busy=new Set();
+  for(const f of feats){const r=f.type==='bridge'?60:f.type==='tunnel'?34:14;for(let j=-r;j<=r;j++)busy.add(((f.c+j)%N+N)%N)}
+  for(let j=-14;j<=24;j++)busy.add(((j)%N+N)%N);
+  const clear=(x,z,rad)=>{for(let k=0;k<N;k+=3)if((TR.p[k][0]-x)**2+(TR.p[k][1]-z)**2<rad*rad)return false;for(const [tx,tz,tr] of TR.tunnels)if((tx-x)**2+(tz-z)**2<(tr+4)**2)return false;return true};
+  const at=(k,off,s)=>[TR.p[k][0]+TR.n[k][0]*off*s,TR.p[k][1]+TR.n[k][1]*off*s];
+  const faceTrack=(k,s)=>Math.atan2(-s*TR.n[k][0],-s*TR.n[k][1]);
+  const turn=k=>{const a=TR.t[((k-6)%N+N)%N],b=TR.t[(k+6)%N];return Math.sign(a[0]*b[1]-a[1]*b[0])};
+  // ad boards on top of the tyre walls
+  let ai=0;for(let k=8;k<N;k+=26){if(busy.has(k)||TR.H[k]>.3)continue;const s=(k/26|0)%2?1:-1,[x,z]=at(k,TR.wall+.95,s);
+    const bd=new THREE.Mesh(adGeo,adTex(ai++));bd.position.set(x,1.75,z);bd.rotation.y=faceTrack(k,s);bd.userData.keep=1;G.add(bd)}
+  // the sharpest corners: grandstand + crowd on the outside, 300/200/100 braking boards before it
+  const cs=[];for(let k=0;k<N;k++){if(busy.has(k)||TR.vmax[k]>32)continue;const lo=TR.vmax[k]<=Math.min(TR.vmax[(k+1)%N],TR.vmax[(k-1+N)%N]);if(lo&&cs.every(c=>Math.min(Math.abs(c-k),N-Math.abs(c-k))>70))cs.push(k)}
+  cs.sort((a,b)=>TR.vmax[a]-TR.vmax[b]);
+  for(const k of cs.slice(0,4)){const out=-turn(k)||1;
+    for(const [m,dist] of [[100,40],[200,80],[300,120]]){const kk=((k-Math.round(dist/2.5))%N+N)%N;if(busy.has(kk)||TR.H[kk]>.3)continue;const [x,z]=at(kk,TR.wall+2.2,out);if(!clear(x,z,TR.wall+1.2))continue;
+      const pole=box(deco,.15,1.6,.15,0xdddddd,x,.8,z);const sg=new THREE.Mesh(brakeG,brakeTex(m));sg.position.set(x,2.1,z);sg.rotation.y=Math.atan2(TR.t[kk][0],TR.t[kk][1])+Math.PI;sg.userData.keep=1;G.add(sg)}
+    const [x,z]=at(k,TR.wall+16,out);if(!clear(x,z,TR.wall+9))continue;
+    const st=new THREE.Group();for(let r=0;r<6;r++){box(st,30,.9,2.2,0x8d99ae,0,.45+r*.9,r*2.2);for(let c=0;c<20;c++)if(Math.random()<.7){const h=.8+Math.random()*.3;box(st,.6,h,.55,pick([0xe63946,0x3a86ff,0xffbe0b,0xf1faee,0x2a9d8f,0xff4fa3,0x8338ec]),-14+c*1.45+Math.random()*.3,.9+h/2+r*.9,r*2.2);if(Math.random()<.5)box(st,.4,.4,.4,0xf1c27d,-14+c*1.45,1.75+h/2+r*.9-.4,r*2.2)}}
+    box(st,32,.35,14,pick([0xe63946,0x1d3557,0x2a9d8f,0xffbe0b]),0,7.2,5);for(const sx of[-15.5,15.5])for(const sz of[-.6,11])box(st,.35,7.2,.35,0xcfd3da,sx,3.6,sz);
+    for(let f=0;f<4;f++){box(st,.1,3,.1,0xdddddd,-12+f*8,8.9,-.3);box(st,1.4,.8,.05,pick([0xe63946,0xffd60a,0x00f5ff,0x7ae582]),-11.3+f*8,9.9,-.3)}
+    bake(st);st.rotation.y=faceTrack(k,out)+Math.PI;st.position.set(x,0,z);G.add(st)}
+  // light towers
+  for(let k=40;k<N;k+=48){if(busy.has(k)||TR.H[k]>.3)continue;const s=(k/48|0)%2?-1:1,[x,z]=at(k,TR.wall+5,s);if(!clear(x,z,TR.wall+3))continue;
+    box(deco,.5,16,.5,0x9aa0a6,x,8,z);const hd=box(deco,3.2,1.4,.5,0x2b2d36,x-TR.n[k][0]*s*.6,16.4,z-TR.n[k][1]*s*.6);hd.rotation.y=faceTrack(k,s);
+    const lm=box(deco,2.8,1,.1,0xfff3c4,x-TR.n[k][0]*s*.9,16.4,z-TR.n[k][1]*s*.9,'b');lm.rotation.y=faceTrack(k,s)}
+  // pit garages + flags along the start straight
+  {const s=-1;for(let j=0;j<6;j++){const k=((-24+j*7)%N+N)%N;if(TR.H[k]>.3)break;const [x,z]=at(k,TR.wall+9,s);if(!clear(x,z,TR.wall+5))continue;
+      const g=box(deco,7,4.5,8,0xdfe3ea,x,2.25,z);g.rotation.y=faceTrack(k,s);const dr=box(deco,5.6,3.4,.2,pick([0xe63946,0x3a86ff,0xffbe0b,0x2a9d8f,0x8338ec]),x-TR.n[k][0]*s*4.05,1.7,z-TR.n[k][1]*s*4.05);dr.rotation.y=g.rotation.y;
+      const rf=box(deco,7.6,.4,8.6,0x2b2d36,x,4.7,z);rf.rotation.y=g.rotation.y}
+    for(let j=0;j<10;j++){const k=((-20+j*4)%N+N)%N;if(TR.H[k]>.3)continue;const [x,z]=at(k,TR.wall+2.2,1);if(!clear(x,z,TR.wall+1.2))continue;box(deco,.12,5,.12,0xeeeeee,x,2.5,z);const fl=box(deco,.05,.9,1.5,pick([0xe63946,0xffd60a,0x3a86ff,0x7ae582,0xffffff]),x,4.5,z+.75);fl.rotation.y=Math.atan2(TR.t[k][0],TR.t[k][1])}}
+  bake(deco);G.add(deco);
+  // a blimp over the start line
+  {const bl=new THREE.Group(),body=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),M(0xf1f1f1,'paint'));body.geometry.userData.own=1;body.scale.set(14,4.2,4.2);bl.add(body);
+    for(const [y,z,ry] of[[0,4.3,0],[0,-4.3,Math.PI]]){const sg=new THREE.Mesh(blimpG,adTex(0));sg.position.set(0,y,z);sg.rotation.y=ry;bl.add(sg)}
+    for(const r of[0,Math.PI/2,Math.PI,3*Math.PI/2]){const fin=box(bl,3,.15,2.4,0xe63946,-13,0,0);fin.rotation.x=r;fin.position.set(-13,Math.sin(r)*2,Math.cos(r)*2)}
+    box(bl,3,1,1.4,0x2b2d36,0,-4.6,0);const p0=TR.p[0];bl.position.set(p0[0]+TR.n[0][0]*40,48,p0[1]+TR.n[0][1]*40);bl.rotation.y=Math.atan2(TR.t[0][0],TR.t[0][1])+Math.PI/2;bl.userData.blimp=1;G.add(bl);TR.blimp=bl}
+  // mountains on the horizon in the scenery's colours
+  {const [x0,x1,z0,z1]=TR.box,cx=(x0+x1)/2,cz=(z0+z1)/2,R=Math.max(x1-x0,z1-z0)/2+380,col=[0x5f6f52,0x9aa7b5,0xb07d4f,0x3f6b3a][th.name==='Snow'?1:th.name==='Desert'?2:th.name==='Jungle'?3:0];
+    const mg=new THREE.Group();for(let i=0;i<22;i++){const a=i/22*Math.PI*2+Math.random()*.15,h=70+Math.random()*110,r=90+Math.random()*80;const mt=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),M(col));mt.geometry.userData.own=1;mt.position.set(cx+Math.cos(a)*R,h/2-2,cz+Math.sin(a)*R);mt.rotation.y=Math.random()*3;mg.add(mt);
+      if(h>130){const cap=new THREE.Mesh(new THREE.ConeGeometry(r*.32,h*.32,7),M(0xf4f7fb));cap.geometry.userData.own=1;cap.position.set(mt.position.x,h-h*.16-2,mt.position.z);cap.rotation.y=mt.rotation.y;mg.add(cap)}}G.add(mg)}}
+const adGeo=new THREE.PlaneGeometry(7.5,1.4),brakeG=new THREE.PlaneGeometry(1.3,1.3),blimpG=new THREE.PlaneGeometry(18,2.6);
 function buildTrack(t){
   const curve=new THREE.CatmullRomCurve3(t.pts.map(([x,z])=>new THREE.Vector3(x,0,z)),true,'centripetal'),L=curve.getLength(),N=Math.round(L/2.5),sp=curve.getSpacedPoints(N);
   TR.N=N;TR.L=L;TR.p=[];TR.t=[];TR.n=[];TR.cum=[];TR.vmax=[];TR.H=new Array(N).fill(0);TR.laps=t.laps||3;
@@ -1258,6 +1308,7 @@ function buildTrack(t){
   for(let k=0,tries=0;k<cnt&&tries<cnt*6;tries++){const x=x0-160+Math.random()*(x1-x0+320),z=z0-160+Math.random()*(z1-z0+320),[bi,bd]=near(x,z);if(bd<(TR.wall+9)**2)continue;
     let wet=false;for(const [tx,tz,tr] of TR.tunnels)if((tx-x)**2+(tz-z)**2<tr*tr)wet=true;for(const f of feats)if(f.type==='bridge'&&f.cross===undefined){const q=TR.p[f.c];if((q[0]-x)**2+(q[1]-z)**2<110**2)wet=true}if(wet)continue;
     const tv=treeVariant(zoneOf(bi));tv.position.set(x,0,z);tv.scale.setScalar(.8+Math.random()*.9);G.add(tv);k++}
+  decorateTrack(G,feats,th);
   if(holFX()){const sc=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0+900,z1-z0+900),new THREE.MeshLambertMaterial({map:snowCoverT.clone(),transparent:true,depthWrite:false}));sc.material.map.needsUpdate=true;sc.material.map.repeat.set(20,20);sc.geometry.userData.own=1;sc.rotation.x=-Math.PI/2;sc.position.set((x0+x1)/2,-.005,(z0+z1)/2);G.add(sc);
     let n=0;for(let i=10;i<N;i+=11){if(TR.H[i]>.3||TR.tunnels.some(([tx,tz,tr])=>(TR.p[i][0]-tx)**2+(TR.p[i][1]-tz)**2<(tr+8)**2))continue;const sd=n%2?1:-1,off=TR.wall+3+Math.random()*6,px2=TR.p[i][0]+TR.n[i][0]*off*sd,pz2=TR.p[i][1]+TR.n[i][1]*off*sd;
       let ok=true;for(let k=0;k<N;k+=4){if((TR.p[k][0]-px2)**2+(TR.p[k][1]-pz2)**2<(TR.wall+1.5)**2){ok=false;break}}if(!ok)continue;const d=decoMesh(n%4);d.position.set(px2,0,pz2);d.rotation.y=Math.random()*6;G.add(d);n++}}
@@ -1348,6 +1399,7 @@ function updateTrack(dt){
   {const sP=TR.cum[TR.i]+((TR.x-p[0])*tg[0]+(TR.z-p[1])*tg[1]),gY=hAt(sP),sl=(hAt(sP+1.25)-hAt(sP-1.25))/2.5,slB=(gY-hAt(sP-2.5))/2.5;vert(TR,gY,slB,speed,dt,true);
    TR.pitch=TR.air?Math.atan2(TR.vy,Math.max(speed,6))*.6:Math.atan(sl);
    if(TR.track.zones){const z=Math.min(3,Math.floor(((((sP+20)%TR.L)+TR.L)%TR.L)/TR.L*4));if(z!==TR.zone){const first=TR.zone<0;TR.zone=z;trackZone(z,!first)}}}
+  if(TR.blimp)TR.blimp.position.y=48+Math.sin(TR.time*.7)*1.3;
   // car
   P.position.set(TR.x,TR.y,TR.z);P.rotation.set(TR.pitch||0,-(TR.h+slip),0);
   smokeT-=dt;if((ph.hb||grassF<1)&&speed>6&&smokeT<=0){smokeT=.05;const bx=TR.x-Math.sin(TR.h)*(PL/2-.6),bz=TR.z+Math.cos(TR.h)*(PL/2-.6);puff(bx,bz)}
