@@ -190,7 +190,7 @@ button.link{background:none;border:0;color:var(--mute);text-decoration:underline
 const TESTMODE=false;
 const BIKE_LIVE=true; // Bike Update: true releases the Inferno Hypersport
 const NO_SORRY=false;
-const HOLIDAY_LIVE=false;
+const HOLIDAY_LIVE=true;
 const SOUND_LIVE=false;
 const STYLE_LIVE=false;
 const EVENTS_LIVE=false;
@@ -2118,6 +2118,6 @@ login('');requestAnimationFrame(loop);window.__hrStarted=true;
 </style>
 <script>
 window.addEventListener('pageshow',function(e){if(e.persisted)location.reload()});
-(function(){var b=document.getElementById('more-games-btn');function u(){var o=document.getElementById('ov');var show=!o||getComputedStyle(o).display!=='none';b.style.display=show?'inline-flex':'none';}setInterval(u,300);u();})();
+(function(){var b=document.getElementById('more-games-btn');function u(){var o=document.getElementById('ov');var show=!o||(getComputedStyle(o).display!=='none'&&o.className!=='mid');b.style.display=show?'inline-flex':'none';}setInterval(u,300);u();})();
 </script>
 </body></html>
