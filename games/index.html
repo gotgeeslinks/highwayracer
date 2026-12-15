@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #0b0d1a;
+    background-image: radial-gradient(circle at 20% 0%, #2a1458 0%, transparent 50%),
+                      radial-gradient(circle at 90% 100%, #0d3b5c 0%, transparent 50%);
+    color: #fff;
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+  header { text-align: center; margin-bottom: 36px; }
+  h1 {
+    font-size: clamp(2.2rem, 7vw, 3.6rem);
+    font-weight: 900;
+    letter-spacing: 1px;
+    background: linear-gradient(90deg, #ffcc00, #ff5e7a, #7b6bff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  header p { color: #a9b0d6; margin-top: 8px; font-size: 1.05rem; }
+  .grid {
+    max-width: 960px; margin: 0 auto;
+    display: grid; gap: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+  .card {
+    display: block; text-decoration: none; color: inherit;
+    background: #161a33; border: 2px solid #262b52; border-radius: 18px;
+    overflow: hidden; transition: transform .15s, border-color .15s, box-shadow .15s;
+  }
+  a.card:hover { transform: translateY(-4px); border-color: #ffcc00; box-shadow: 0 10px 30px rgba(255,204,0,.2); }
+  .thumb {
+    height: 150px; display: flex; align-items: center; justify-content: center;
+    font-size: 64px;
+  }
+  .body { padding: 16px 18px 20px; }
+  .body h2 { font-size: 1.3rem; margin-bottom: 6px; }
+  .body p { color: #a9b0d6; font-size: .95rem; line-height: 1.4; min-height: 2.8em; }
+  .play {
+    margin-top: 14px; display: inline-block; padding: 10px 22px; border-radius: 999px;
+    background: #ffcc00; color: #111; font-weight: 800;
+  }
+  .soon { opacity: .55; }
+  .soon .play { background: #333a66; color: #c7cbea; }
+  footer { text-align: center; color: #5d648f; margin-top: 40px; font-size: .85rem; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>🎮 MY GAMES</h1>
+    <p>Pick a game and start playing</p>
+  </header>
+
+  <main class="grid">
+    <a class="card" href="../">
+      <div class="thumb" style="background:linear-gradient(135deg,#ff5e3a,#ff2a68 50%,#3b1e8f);">🏎️</div>
+      <div class="body">
+        <h2>Highway Rush</h2>
+        <p>Weave through traffic, earn coins, and build your garage.</p>
+        <span class="play">▶ Play</span>
+      </div>
+    </a>
+
+    <div class="card soon">
+      <div class="thumb" style="background:#1f2447;">❔</div>
+      <div class="body">
+        <h2>Coming Soon</h2>
+        <p>A new game is on the way.</p>
+        <span class="play">Soon</span>
+      </div>
+    </div>
+
+    <div class="card soon">
+      <div class="thumb" style="background:#1f2447;">❔</div>
+      <div class="body">
+        <h2>Coming Soon</h2>
+        <p>A new game is on the way.</p>
+        <span class="play">Soon</span>
+      </div>
+    </div>
+  </main>
+
+  <footer>More games added all the time</footer>
+</body>
+</html>
