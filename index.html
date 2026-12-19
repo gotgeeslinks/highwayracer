@@ -711,7 +711,7 @@ let PWR={},py=0,vy=0,nitroT=0,phaseT=0,slowT=0;
 let mode='menu',tab='play',view=save.sel,traffic=[],dead=0,deadMsg='',t=0,speed=0,score=0,dist=0,misses=0,px=0,vx=0,yaw=0,head=0,slip=0,steerA=0,shake=0,drift=0,orbit=0,topSpd=0,driftCoins=0,missCoins=0,gear=0,shiftT=0,rpm=0,resetArm=false,lotOn=false,merged=false,ghost=0,clock=0;
 const keys={L:0,R:0,U:0,D:0,H:0};
 let eng={};
-function engine(c){const v=c.top/3.6,P=c.hp*745.7*.85,m=c.kg;return{P,m,v,cda:Math.max(.2,2*(P-.12*m*v)/(1.2*v*v*v)),gears:[.22,.36,.51,.66,.82,1.02].map(f=>f*v)}}
+function engine(c){const v=c.top/3.6,P=c.hp*745.7*.85,m=c.kg;return{P,m,v,cda:(()=>{const w=v*1.04,F=Math.min(c.trac,P*.75/(m*w))*m;return Math.max(.05,(F-.12*m)/(.6*w*w))})(),gears:[.22,.36,.51,.66,.82,1.02].map(f=>f*v)}}
 let popped=false,lineT=0,strikes=0,IMP=false,impOn=false;
 const runCoins=()=>popped?0:Math.floor(dist/100)+missCoins+driftCoins;
 // riding a white lane line (between lanes) starts a 5 s countdown, then the tyre pops
@@ -959,7 +959,7 @@ function physReal(dt,steer,hb){
   if(keys.U&&shiftT<=0&&!hb){const tq=.75+.3*Math.sin(Math.PI*Math.min(1,frac*1.1));a+=Math.min(car.trac,eng.P*tq/(eng.m*Math.max(speed,2.5)))}
   else if(!keys.U)a-=.35+speed*.01;
   if(keys.D)a-=9;if(hb)a-=4.5;
-  speed=Math.max(0,speed+a*dt);
+  speed=Math.max(0,Math.min(speed+a*dt,Math.max(eng.v,speed)));
   steerA+=(steer-steerA)*Math.min(1,dt*(steer?3.2:5));
   const v=Math.max(speed,.5),wheel=steerA*.5/(1+speed/14),grip=(7.5+car.hand*.2)*(1-.35*rDmgG)*(TR.on?1:wetF);
   let yr=v*Math.tan(wheel)/2.7;yr=Math.max(-grip/v,Math.min(grip/v,yr));
@@ -1373,7 +1373,7 @@ function trackPhys(dt,grassF){const steer=(keys.R?1:0)-(keys.L?1:0),hb=keys.H&&s
     const frac=Math.min(1,speed/gs[gear]);rpm=900+frac*6600;let a=-((eng.cda*.6*speed*speed)/eng.m+.12);
     thr+=((keys.U&&shiftT<=0&&!hb?1:0)-thr)*Math.min(1,dt*(keys.U?5:9));brk+=((keys.D?1:0)-brk)*Math.min(1,dt*(keys.D?7:12));
     const tq=.75+.3*Math.sin(Math.PI*Math.min(1,frac*1.1));if(thr>.02)a+=thr*Math.min(car.trac*grassF,eng.P*tq/(eng.m*Math.max(speed,2.5)));else a-=.35+speed*.01;
-    if(brk>.02&&speed>.2)a-=brk*Math.min(11.5,TGRIP(car,speed)*.92)*grassF*(1-.35*rDmgG);if(hb)a-=4.5;speed=Math.max(0,speed+a*dt)}
+    if(brk>.02&&speed>.2)a-=brk*Math.min(11.5,TGRIP(car,speed)*.92)*grassF*(1-.35*rDmgG);if(hb)a-=4.5;speed=Math.max(0,Math.min(speed+a*dt,Math.max(eng.v,speed)))}
   else{const top=car.top/3.6;if(hb&&speed>2)speed-=11*dt;else if(keys.D)speed-=20*dt;else if(keys.U)speed+=car.acc*grassF*(1-.55*speed/top)*dt;else speed-=(2.5+speed*.02)*dt;speed=Math.max(0,Math.min(top,speed))}
   if(grassF<1)speed=Math.max(0,speed-(2+speed*.09)*dt);
   const sx=car.sx||1,realP=save.set.phys==='real';steerA+=(steer-steerA)*Math.min(1,dt*(realP?(steer?6.5:8):(steer?10:11))*sx);
