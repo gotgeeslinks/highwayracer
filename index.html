@@ -725,7 +725,7 @@ function reset(){bbClear();setArea(0,false);extrasReset();popped=false;lineT=0;s
   lot.position.z=-LOT_L/2+20;lot.visible=true;lotOn=true;ic.position.z=-620;ic.visible=true;icOn=true;P.rotation.set(0,0,0);P.position.set(px,0,0);PM.visible=true}
 function laneFree(lane,z,len,gapX){return !traffic.some(o=>o.lane===lane&&Math.abs(o.z-z)<(o.l+len)/2+gapX)}
 const FAST=['sports','police','motorbike','convertible'];
-function spawn(z,behind){const v=makeVeh(chOn('trucks')?pick(['truck','bus','mixer','rv','school','fire']):pickType()),r=Math.random(),lane=v.big?(r<.7?3:2):FAST.includes(v.type)?(r<.6?0:r<.9?1:2):(Math.random()*4|0);
+function spawn(z,behind){const v=makeVeh(chOn('trucks')?pick(['truck','bus','mixer','rv','school','fire']):pickType()),r=Math.random(),lane=chOn('trucks')?(Math.random()*4|0):v.big?(r<.7?3:2):FAST.includes(v.type)?(r<.6?0:r<.9?1:2):(Math.random()*4|0);
   const no=()=>{disposeG(v.g)};
   if(!behind&&traffic.filter(o=>Math.abs(o.z-z)<80).length>=(impOn?13:Math.min(9,5+areaIdx)))return no();
   if(!laneFree(lane,z,v.l,behind?6:14))return no();
