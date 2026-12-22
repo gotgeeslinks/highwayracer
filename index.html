@@ -282,7 +282,7 @@ function applyGift(){if(NO_SORRY||save.gift5k||!user||!SORRY_FOR.includes(user.t
 let POPQ=[];
 // update popups in release order; the test build shows only the newest (the update being previewed)
 function loginPops(gift){const U=[[true,showRush,'seen20'],[BIKE_LIVE,()=>showBike(),'seenBike'],[HOL,()=>showHoliday(),HOLSEEN],[SOUND_LIVE,()=>showSound(),'seenSound'],[STYLE_LIVE,()=>showStyle(),'seenStyle'],[EVENTS_LIVE,()=>showEvents(),'seenEvents'],[SOCIAL_LIVE,()=>showSocial(),'seenSocial'],[BUILDER_LIVE,()=>showBuilder(),'seenBuilder'],[GP_LIVE,()=>showGP(),'seenGP']].filter(u=>u[0]);
-  if(TESTMODE){const last=U[U.length-1];return last?[last[1]]:[]}const q=U.filter(u=>!save[u[2]]).map(u=>u[1]);if(gift)q.push(showGift);return q}
+  if(TESTMODE){const last=U[U.length-1];return last?[last[1]]:[]}const q=U.filter(u=>!save[u[2]]).map(u=>u[1]);if(!RACE_ON&&!save.raceRefunded&&raceRefundAmt()>0)q.push(showRefund);if(gift)q.push(showGift);return q}
 // ================= NEWS: button on the right to see every update popup again (released updates only) =================
 const NEWS_LIST=()=>[[true,'Rush 2.0',showRush],[BIKE_LIVE,'Bike Update',()=>showBike()],[HOLIDAY_LIVE,'Holiday Rush',()=>showHoliday()],[SOUND_LIVE,'Rush Sound',()=>showSound()],[STYLE_LIVE,'Style Pack',()=>showStyle()],[EVENTS_LIVE,'Live Events',()=>showEvents()],[SOCIAL_LIVE,'Rush Social',()=>showSocial()],[BUILDER_LIVE,'Track Builder',()=>showBuilder()],[GP_LIVE,'Grand Prix',()=>showGP()]].filter(n=>n[0]).reverse();
 document.getElementById('newsbtn').onclick=()=>showNews();
@@ -579,11 +579,13 @@ function makeVeh(type){let g=new THREE.Group(),w,l;
 const P=new THREE.Group();scene.add(P);let PM=null,PW=2,PL=4.3,car=carById(save.sel);
 tailMat=new THREE.MeshBasicMaterial({color:0x991515});
 // ===== engine customizing: swaps (coins), tunes (free trade-offs), visible engine parts =====
-const ENGSW={stock:['Stock',0,{t:0,h:0,a:0},'Factory engine'],v6:['V6',1,{t:.015,h:.06,a:.04},'+1.5% top speed, +6% power'],v8:['V8',2,{t:.03,h:.12,a:.08},'+3% top speed, +12% power'],v12:['V12',3,{t:.04,h:.18,a:.1},'+4% top speed, +18% power'],ev:['Electric',2.5,{t:0,h:.1,a:.18},'+18% acceleration, same top speed']};
+// realistic: power goes up, top speed follows the cube root of power (drag), acceleration follows power
+const ENGSWP={stock:['Stock',0,0,0],v6:['V6',1,.15,0],v8:['V8',2,.35,0],v12:['V12',3.5,.6,0],ev:['Electric',2.5,.3,.15]},ENGSW={};
+for(const k in ENGSWP){const [n,cost,h,ea]=ENGSWP[k],t=Math.cbrt(1+h)-1,a=h*.6+ea;ENGSW[k]=[n,cost,{t,h,a},k==='stock'?'Factory engine':`+${Math.round(h*100)}% power, +${(t*100).toFixed(1).replace('.0','')}% top speed, +${Math.round(a*100)}% acceleration${ea?' (instant torque)':''}`]}
 const BIKESW={stock:'Stock',v6:'Twin',v8:'Triple',v12:'Inline-4',ev:'Electric'};
 const ENGTUNE={bal:['Balanced','Same as the engine you have in',{t:0,a:0}],top:['Top speed','+3% top speed, −8% acceleration',{t:.03,a:-.08}],launch:['Launch','+10% acceleration, −3% top speed',{t:-.03,a:.1}]};
 const ENGPART=[['scoop','Scoop',300],['blower','Supercharger',900],['pipes','Big exhaust',400],['flames','Exhaust flames',700]];
-const ENG_BASE={common:400,rare:700,epic:1200,legendary:2000,mythic:3000};
+const ENG_BASE={common:1000,rare:1800,epic:3000,legendary:5000,mythic:7500};
 const engOK=c=>!!c&&!c.unrel&&!c.hol&&!c.excl;
 const engBlank=()=>({sw:'stock',tune:'bal',own:['stock'],parts:{},pown:[]});
 const engGet=id=>{const e=(save.engx||{})[id];return e?Object.assign(engBlank(),e):engBlank()};
@@ -593,11 +595,12 @@ const swName=(c,k)=>c.bike?BIKESW[k]:ENGSW[k][0];
 function engMod(c){if(!engOK(c))return c;const e=engGet(c.id),s=(ENGSW[e.sw]||ENGSW.stock)[2],t=(ENGTUNE[e.tune]||ENGTUNE.bal)[2];if(!s.t&&!s.h&&!s.a&&!t.t&&!t.a)return c;
   return Object.assign({},c,{top:c.top*(1+s.t)*(1+t.t),hp:c.hp*(1+s.h),acc:c.acc*(1+s.a)*(1+t.a),trac:c.trac*(1+Math.max(0,t.a)*.5+(e.sw==='ev'?.08:0))})}
 function engHTML(c){const e=engGet(c.id),m=engMod(c),parts=ENGPART.filter(p=>!c.bike||p[0]==='flames');
-  return`<div class="cos"><div class="mish"><b>Engine</b><small>For this car only · works in every mode</small></div>
+  return`<div class="cos"><div class="mish"><b>Engine</b>${c.bike?'':`<button class="alt" id="hoodbtn">${hoodOn?'Show the car':'Look under the hood'}</button>`}</div><p class="note" style="margin:0 0 8px">For this car only · works in every mode</p>
   <div class="stats"><span>Top speed</span>${bar(m.top,440)}<b>${topU(m)} ${unitName()}</b><span>Power</span>${bar(m.hp,1800)}<b>${Math.round(m.hp)} hp</b></div>
   <div class="cosr"><span>Engine swap</span><div class="seg wrap">${Object.keys(ENGSW).map(k=>{const has=e.own.includes(k),cost=swCost(c,k);return`<button data-esw="${k}" aria-pressed="${e.sw===k}"${!has&&save.coins<cost?' disabled':''}>${swName(c,k)}${has?'':' · '+coinTag(cost)}</button>`}).join('')}</div><small class="note">${swName(c,e.sw)}: ${ENGSW[e.sw][3]}. Bought engines stay yours, swap back any time.</small></div>
   <div class="cosr"><span>Tune</span><div class="seg wrap">${Object.entries(ENGTUNE).map(([k,[n]])=>`<button data-etune="${k}" aria-pressed="${e.tune===k}">${n}</button>`).join('')}</div><small class="note">${ENGTUNE[e.tune][1]}. Tunes are free.</small></div>
-  <div class="cosr"><span>Engine parts</span><div class="seg wrap">${parts.map(([k,n,pr])=>{const has=e.pown.includes(k),on=!!e.parts[k];return`<button data-epart="${k}" aria-pressed="${on}"${!has&&save.coins<pr?' disabled':''}>${n}${has?'':' · '+coinTag(pr)}</button>`}).join('')}</div><small class="note">Looks only. Tap an owned part to turn it on or off.</small></div></div>`}
+  <div class="cosr"><span>Engine parts</span><div class="seg wrap">${parts.map(([k,n,pr])=>{const has=e.pown.includes(k),on=!!e.parts[k];return`<button data-epart="${k}" aria-pressed="${on}"${!has&&save.coins<pr?' disabled':''}>${n}${has?'':' · '+coinTag(pr)}</button>`}).join('')}</div><small class="note">Looks only. Tap an owned part to turn it on or off.</small></div>
+  ${Object.entries({cover:'Valve covers',block:'Engine block'}).filter(()=>!c.bike).map(([k,n])=>`<div class="cosr"><span>${n}${e.sw==='ev'?' (gas engines)':''}</span><div class="sw">${ENGCOL[k].map(([nm,hx,pr])=>{const has=!pr||(e.eown||[]).includes(k+':'+hx),on=((e.ec||{})[k]||0)===hx;return`<button class="swb${on?' on':''}${has?'':' lock'}" data-ecol="${k}:${hx}" title="${nm}${has?'':' · '+pr+' coins'}" aria-label="${nm}${has?' (owned)':' for '+pr+' coins'}" style="background:${hx?hex(hx):'repeating-linear-gradient(45deg,#666 0 4px,#333 4px 8px)'}">${has?'':'<i>'+pr+'</i>'}</button>`}).join('')}</div></div>`).join('')}</div>`}
 const flameMat=()=>new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false});
 function addEngParts(c){if(!PM)return;PM.userData.flames=null;if(!engOK(c))return;const p=engGet(c.id).parts||{},y0=.36,top=y0+c.h,own=g=>{g.userData.own=1;return g};
   const chrome=new THREE.MeshPhongMaterial({color:0xd9dee5,shininess:140,specular:0xffffff});let ex=[];
@@ -610,7 +613,39 @@ function addEngParts(c){if(!PM)return;PM.userData.flames=null;if(!engOK(c))retur
   else ex=[[0,.5,c.l/2+.1,.07]];
   if(p.flames){PM.userData.flames=ex.map(([x,y,z,r])=>{const g=own(new THREE.ConeGeometry(r*1.3,.9,10));g.rotateX(-Math.PI/2);g.translate(0,0,.45);const m=mesh(PM,g,flameMat(),x,y,z);m.visible=false;return m})}}
 function engFX(){const f=PM&&PM.userData.flames;if(!f)return;const on=mode==='play'&&!dead&&((keys.U&&speed>12)||nitroT>0);for(const m of f){m.visible=on;if(on){m.scale.set(1,1,(nitroT>0?1.7:1)*(.7+Math.random()*.6));m.material.color.setHex(nitroT>0?0x4cc9f0:Math.random()<.5?0xff7a1a:0xffc23a)}}}
-function setModel(c){if(PM){P.remove(PM);disposeG(PM)}const lk=c.unrel||c.hol||c.excl?{}:looks(c.id);RIMC=lk.rim||0;PM=carModel(lk.paint?Object.assign({},c,{col:lk.paint}):c,0,tailMat);RIMC=0;
+// ----- under the hood: a 3D engine you can look at, built from the swap + parts + colors -----
+const ENGCOL={cover:[['Stock',0,0],['Red',0xd62828,250],['Blue',0x1d6bff,250],['Gold',0xd4af37,500],['Black',0x111216,250],['Chrome',0xdfe6ee,500]],block:[['Stock',0,0],['Black',0x1a1b1f,250],['Silver',0xb8bec6,250],['Orange',0xff7a1a,250],['Purple',0x7b2ff7,250]]};
+let hoodOn=false,ENGV=null;
+function engModel(c){const e=engGet(c.id),p=e.parts||{},g=new THREE.Group(),own=x=>{x.userData.own=1;return x};
+  const ph=(col,sh)=>new THREE.MeshPhongMaterial({color:col,shininess:sh||60,specular:0x666666});
+  const cc=(e.ec&&e.ec.cover)||(e.sw==='v12'?0xd62828:e.sw==='v8'?0x1d6bff:0x6b7078),bc=(e.ec&&e.ec.block)||0x4a4e55,chrome=ph(0xdfe6ee,140),blk=ph(bc,30),cov=ph(cc,90),dark=ph(0x16171b,20);
+  const add=(geo,mat,x,y,z,rx,ry,rz)=>{const m=new THREE.Mesh(own(geo),mat);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);g.add(m);return m};
+  const B=(w,h,d,mat,x,y,z,rx,ry,rz)=>add(new THREE.BoxGeometry(w,h,d),mat,x,y,z,rx,ry,rz),C=(r1,r2,h,mat,x,y,z,rx,ry,rz,n)=>add(new THREE.CylinderGeometry(r1,r2,h,n||16),mat,x,y,z,rx,ry,rz);
+  if(e.sw==='ev'){C(.42,.42,1.1,ph(0xc9ced6,120),0,.55,0,0,0,Math.PI/2,24);for(const x of[-.56,.56])C(.3,.3,.08,dark,x,.55,0,0,0,Math.PI/2,24);
+    B(1.4,.28,1.1,ph(0x1d6bff,70),0,.14,.95);for(let i=0;i<4;i++)B(.06,.3,1.12,dark,-.5+i*.33,.15,.95);
+    for(const x of[-.18,.18])C(.04,.04,1,ph(0xff7a1a,40),x,.5,.55,Math.PI/2.6,0,0,8);B(.5,.25,.35,dark,0,1.02,0);
+    const lbl=B(.3,.02,.2,ph(0x39ff14,10),0,1.15,0);lbl.material.emissive=new THREE.Color(0x1a7a10);return g}
+  const n=e.sw==='v12'?6:e.sw==='v8'?4:e.sw==='v6'?3:4,vee=e.sw!=='stock',L=.22*n+.3;
+  B(.9,.6,L,blk,0,.45,0);B(1,.12,L+.1,dark,0,.1,0);                       // block + oil pan
+  const banks=vee?[-1,1]:[0];
+  for(const sd of banks){const x=sd*.32,tilt=sd*.55;B(vee?.38:.5,.22,L-.05,blk,x,.86,0,0,0,-tilt);B(vee?.34:.44,.12,L-.1,cov,x+sd*.06,1.0,0,0,0,-tilt);
+    for(let i=0;i<n;i++){const z=-L/2+.2+i*((L-.4)/Math.max(1,n-1));C(.035,.035,.18,dark,x+sd*.16,1.07,z,0,0,-tilt,8);C(.018,.018,.5,ph(0xd62828,30),x+sd*.3,.95,z,0,0,sd*1.1,6)}}
+  C(.2,.2,.08,chrome,0,.55,-L/2-.06,Math.PI/2,0,0,24);C(.13,.13,.08,chrome,.3,.82,-L/2-.06,Math.PI/2,0,0,20);C(.13,.13,.08,chrome,-.3,.82,-L/2-.06,Math.PI/2,0,0,20); // pulleys
+  B(.62,.04,.04,dark,0,.69,-L/2-.1,0,0,.0);
+  if(p.blower){B(.5,.3,.7,ph(0x9aa0a6,120),0,1.28,0);for(let i=-2;i<=2;i++)B(.54,.03,.04,ph(0x50555c,40),0,1.44,i*.12);B(.4,.16,.34,dark,0,1.52,-.05);for(const x of[-.12,.12])C(.08,.08,.2,chrome,x,1.68,-.05)}
+  else if(vee){B(.36,.14,L*.7,ph(0x2b2e34,50),0,1.12,0);C(.18,.2,.2,ph(0x9aa0a6,90),0,1.3,0,0,0,0,24)}            // intake + air filter
+  else C(.2,.22,.18,ph(0x9aa0a6,90),.15,1.16,-L/4,0,0,0,24);
+  for(const sd of(vee?[-1,1]:[1]))for(let i=0;i<n;i++){const z=-L/2+.2+i*((L-.4)/Math.max(1,n-1)),m=C(.05,.05,.45,p.pipes?chrome:ph(0x6a5a4a,40),sd*.66,.55,z,0,0,sd*.9,10)}
+  if(p.pipes)for(const sd of(vee?[-1,1]:[1]))C(.08,.08,L+.4,chrome,sd*.78,.34,.2,Math.PI/2,0,0,14);
+  if(p.scoop&&!p.blower)B(.5,.08,.4,dark,0,1.3,-.1);
+  return g}
+function engViewOn(c){if(ENGV){scene.remove(ENGV);disposeG(ENGV);ENGV=null}if(!c||!engOK(c))return;ENGV=engModel(c);ENGV.scale.setScalar(engGet(c.id).sw==='ev'?.95:1.35);ENGV.position.set(0,.05,0);scene.add(ENGV);if(PM)PM.visible=false}
+function engViewOff(){if(ENGV){scene.remove(ENGV);disposeG(ENGV);ENGV=null}}
+// race mode refund: coins spent on race upgrades go back once
+function raceRefundAmt(){let t=0;for(const id in(save.up||{})){const c=CARS.find(k=>k.id===id);const b=(typeof UPG_BASE!=='undefined'&&UPG_BASE[c&&c.rar])||150;for(const k in save.up[id]){const lv=+save.up[id][k]||0;t+=b*lv*(lv+1)/2}}return t}
+function showRefund(){const amt=raceRefundAmt();ov.hidden=false;ov.className='mid';ov.innerHTML=`<div class="card" style="text-align:center"><h2 style="font-size:26px;margin:8px 0 10px">Race mode is gone</h2><p style="font-size:18px;margin:0 0 8px">Here are the coins you spent on race upgrades, back in your pocket:</p><p style="font-size:24px;margin:0 0 16px"><span class="coin">${amt.toLocaleString()}</span></p><p class="note">New: customize your engine in Garage → Engine.</p><div class="btns"><button class="go" id="rfok">Thanks!</button></div></div>`;
+  $('rfok').onclick=()=>{if(!save.raceRefunded){save.raceRefunded=true;save.coins+=raceRefundAmt();save.up={};store();if(typeof pushT!=='undefined'&&pushT)pushNow()}nextPop()};$('rfok').focus()}
+function setModel(c){engViewOff();if(PM){P.remove(PM);disposeG(PM)}const lk=c.unrel||c.hol||c.excl?{}:looks(c.id);RIMC=lk.rim||0;PM=carModel(lk.paint?Object.assign({},c,{col:lk.paint}):c,0,tailMat);RIMC=0;
   if(lk.glow)for(const [sc,op] of[[1,.55],[1.6,.22]]){const gl=new THREE.Mesh(new THREE.PlaneGeometry((c.w+.6)*sc,(c.l+.4)*sc),new THREE.MeshBasicMaterial({color:lk.glow,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}));gl.geometry.userData.own=1;gl.rotation.x=-Math.PI/2;gl.position.y=.04;PM.add(gl)}if(c.unrel)PM.traverse(m=>{if(m.isMesh&&!m.material.transparent)m.material=silM});P.add(PM);PW=c.w;PL=c.l;addStyle(c,lk);addEngParts(c);PM.userData.hover=!!c.hover}
 setModel(car);
 
@@ -793,7 +828,7 @@ function plateHTML(c){const saved=((save.cos||{}).car||{})[c.id]||{},has=save.co
   return`<div class="cosr"><span>License plate</span><div class="plrow"><input id="platein" maxlength="8" placeholder="RUSH" value="${(saved.plate||'').replace(/"/g,'')}" autocapitalize="characters" spellcheck="false" aria-label="Plate text">${has?'<button class="go" id="plateset">Save</button>':`<button class="go" id="platebuy"${save.coins<PLATE_PRICE?' disabled':''}>Buy · ${coinTag(PLATE_PRICE)}</button>`}</div><small>Up to 8 letters or numbers.${has?' Change it any time for free.':''}</small></div>
   ${(saved.decal===4||(cosPrev&&cosPrev.car===c.id&&cosPrev.k==='decal'&&cosPrev.hx===4))?`<div class="cosr"><span>Race number</span><div class="plrow"><input id="numin" type="number" min="1" max="99" value="${num}" aria-label="Race number"><button class="alt" id="numset">Set</button></div></div>`:''}`}
 function menu(){if(!RACE_ON&&tab==='race')tab='play';loanCheck(false);if(heheDue()&&ov.className!=='mid'){showHehe();return}if($('newsbtn'))$('newsbtn').hidden=false;if(tab!=='garage'||(cosPrev&&cosPrev.car!==view))cosPrev=null;bbClear();setArea(0,false);mode='menu';ov.hidden=false;clearTraffic();showHud(false);ov.className='sidewrap';lot.visible=false;lotOn=false;ic.visible=false;icOn=false;for(const r of rTrees)r.visible=true;for(const r of rightSide)r.visible=!r.userData.hol||holFX();
-  const show=tab==='garage'?carById(view):tab==='mp'&&MP.link?carById(MP.carId||save.sel):carById(save.sel);setModel(show);P.position.set(0,0,0);P.rotation.set(0,0,0);px=0;tailMat.color.setHex(0x991515);
+  const show=tab==='garage'?carById(view):tab==='mp'&&MP.link?carById(MP.carId||save.sel):carById(save.sel);setModel(show);P.position.set(0,0,0);P.rotation.set(0,0,0);px=0;tailMat.color.setHex(0x991515);if(!(tab==='garage'&&gTab==='eng'))hoodOn=false;if(hoodOn&&engOK(show)&&!show.bike)engViewOn(show);
   let pane='';
   if(tab==='play'){car=carById(save.sel);pane=`<div class="hero"><h2>${car.name}</h2><p>${save.set.phys==='real'?'Realistic':'Arcade'} driving · start in the parking lot</p></div>
    <p class="powline">${rarTag(car)} ${powerText(car)}</p>${statRows(car)}${misHTML()}<button class="go" id="play">Play solo</button><button class="alt" id="mpgo2">Multiplayer</button><button class="alt imp" id="impgo">Impossible mode</button><p class="note">Impossible: after 150 m, cars keep cutting in front of you. No powers. Scores go to the Impossible leaderboard.</p>${eventsHTML()}
@@ -904,6 +939,8 @@ function menu(){if(!RACE_ON&&tab==='race')tab='play';loanCheck(false);if(heheDue
   if($('act'))$('act').onclick=keep(()=>{const c=carById(view);if(!save.owned.includes(c.id)){save.coins-=c.price;save.owned.push(c.id);popMsg('New car!')}save.sel=c.id;store()});
   for(const b of ov.querySelectorAll('[data-s]'))b.onclick=keep(()=>{save.set[b.dataset.s]=b.dataset.v;store();volApply()});
   for(const r of ov.querySelectorAll('[data-vol]')){r.oninput=()=>{save.set[r.dataset.vol]=+r.value;r.nextElementSibling.textContent=r.value;audioInit();volApply()};r.onchange=()=>store()}
+  if($('hoodbtn'))$('hoodbtn').onclick=keep(()=>{hoodOn=!hoodOn});
+  for(const b of ov.querySelectorAll('[data-ecol]'))b.onclick=keep(()=>{const c=carById(view),[k,v]=b.dataset.ecol.split(':'),hx=+v,e=engS(c.id),it=ENGCOL[k].find(x=>x[1]===hx),key=k+':'+hx;e.eown=e.eown||[];e.ec=e.ec||{};if(it[2]&&!e.eown.includes(key)){if(save.coins<it[2])return;save.coins-=it[2];e.eown.push(key);popMsg(it[0]+' '+(k==='cover'?'valve covers':'engine block')+'!')}e.ec[k]=hx;hoodOn=true;store()});
   for(const b of ov.querySelectorAll('[data-esw]'))b.onclick=keep(()=>{const c=carById(view),k=b.dataset.esw,e=engS(c.id);if(!e.own.includes(k)){const cost=swCost(c,k);if(save.coins<cost)return;save.coins-=cost;e.own.push(k);popMsg(swName(c,k)+' engine installed!')}e.sw=k;save.snd=save.snd||{};const se=k==='ev'?'electric':c.bike?'bike':k==='v8'?'v8':k==='v12'?'turbo':defEng(c);save.snd[c.id]=Object.assign({},save.snd[c.id],{eng:se});store();audioInit();engTest(se)});
   for(const b of ov.querySelectorAll('[data-etune]'))b.onclick=keep(()=>{const c=carById(view);engS(c.id).tune=b.dataset.etune;store()});
   for(const b of ov.querySelectorAll('[data-epart]'))b.onclick=keep(()=>{const c=carById(view),k=b.dataset.epart,e=engS(c.id),pr=ENGPART.find(x=>x[0]===k)[2];if(!e.pown.includes(k)){if(save.coins<pr)return;save.coins-=pr;e.pown.push(k);e.parts[k]=1;popMsg(ENGPART.find(x=>x[0]===k)[1]+' added!')}else e.parts[k]=e.parts[k]?0:1;store()});
@@ -2113,7 +2150,7 @@ function fpOff(){if(cockpit.visible){cockpit.visible=false;if(PM&&!(ghost>0))PM.
 function camUpdate(dt){engFX();
   if(TR.on&&mode!=='menu'){trackCam(dt);return}
   if(mode!=='play')fpOff();
-  if(mode==='menu'||mode==='login'){orbit+=dt*.3;cam.fov=48;cam.updateProjectionMatrix();cam.position.set(Math.sin(orbit)*8.5,2.4,Math.cos(orbit)*8.5);cam.lookAt(0,.9,0);return}
+  if(mode==='menu'||mode==='login'){orbit+=dt*.3;cam.fov=48;cam.updateProjectionMatrix();const er=ENGV&&mode==='menu';cam.position.set(Math.sin(orbit)*(er?4.2:8.5),er?2.6:2.4,Math.cos(orbit)*(er?4.2:8.5));cam.lookAt(0,er?.85:.9,0);return}
   if(FPOK()&&mode==='play'){fpCam(px,py,0,yaw,0,dt);return}fpOff();
   const k=speed/(car.top/3.6),c=save.set.cam;cam.fov=(c==='hood'?66:58)+k*14;cam.updateProjectionMatrix();
   let sx=0,sy=0;if(shake>0){shake-=dt*1.2;sx=(Math.random()-.5)*shake;sy=(Math.random()-.5)*shake}
